@@ -48,6 +48,7 @@ final class Menu implements Service {
 	public function register(): void {
 		add_action( 'admin_menu', [ $this, 'add_menu' ] );
 		add_action( 'admin_notices', [ $this, 'migration_notice' ] );
+		add_action( 'admin_notices', [ $this, 'mail_notice' ] );
 		add_action( 'admin_init', [ $this->status, 'handle_actions' ] );
 		add_action( 'admin_init', [ $this->memberships, 'handle_actions' ] );
 		add_action( 'admin_init', [ $this->meta_fields, 'handle_actions' ] );
@@ -92,5 +93,14 @@ final class Menu implements Service {
 		if ( $error && current_user_can( Capabilities::CAP_MANAGE ) ) {
 			echo '<div class="notice notice-error"><p><strong>SouthPoll Membership:</strong> ' . esc_html( (string) $error ) . '</p></div>';
 		}
+	}
+
+	/** Round 2 (F2.5): staff must see when the mail service is failing (receipts, reminders and verification mails stop). */
+	public function mail_notice(): void {
+		$h = \SouthPoll\Membership\Email\Mailer::health();
+		if ( ! $h['down'] || ! current_user_can( Capabilities::CAP_MANAGE ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p><strong>SouthPoll Membership:</strong> ' . esc_html( sprintf( /* translators: 1: UTC time, 2: error */ __( 'e-mail sending has been failing since %1$s UTC (%2$s). Receipts, reminders and verification e-mails are not going out. Check WP Mail SMTP / the mail provider, then use "Retry queued e-mails now" on the %3$s page.', 'southpoll-membership' ), (string) $h['last_error']['at'], (string) $h['last_error']['error'], '' ) ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=' . StatusPage::SLUG ) ) . '">' . esc_html__( 'SouthPoll → Status', 'southpoll-membership' ) . '</a></p></div>';
 	}
 }

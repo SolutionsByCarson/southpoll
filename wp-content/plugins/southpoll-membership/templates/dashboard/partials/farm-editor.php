@@ -39,7 +39,7 @@ $sp_cfg   = [
 	'aboutMax'  => 5000,
 ];
 ?>
-<div class="sp-farm-editor" x-data="spFarmEditor(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)">
+<div class="sp-farm-editor" x-data="spFarmEditor(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)">
 
 	<?php if ( $errors->has_errors() ) : ?>
 		<div class="sp-alert sp-alert--error" role="alert"><span class="sp-alert__title"><?php esc_html_e( 'Your farm page was not saved yet.', 'southpoll-membership' ); ?></span><?php esc_html_e( 'Please fix the highlighted fields below and save again — each problem is explained under its field.', 'southpoll-membership' ); ?></div>

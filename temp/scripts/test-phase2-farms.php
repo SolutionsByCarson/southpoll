@@ -355,6 +355,8 @@ wp_set_current_user( 0 ); $ctxs->forget();
 $_GET = [ 'q' => $name ]; // first page of 24 would not reach the test farm among 501 migrated ones
 $h = do_shortcode( '[member-directory]' );
 $check( '[member-directory] renders SSR cards', str_contains( $h, 'spDirectory(' ) && str_contains( $h, $name ) && str_contains( $h, 'sp-farm-card' ), strlen( $h ) . ' bytes' );
+$sp_json_attr_ok = static function ( string $html, string $comp ): bool { return preg_match( '/x-data="' . $comp . '\((.*?)\)"/s', $html, $m ) && null !== json_decode( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ), true ); };
+$check( 'round 2 (F2.1): directory config attribute decodes as JSON', $sp_json_attr_ok( $h, 'spDirectory' ) );
 $_GET = [ 'state' => 'TX' ];
 $h = do_shortcode( '[member_directory]' );
 $check( 'query-string filters applied to SSR (TX → no card)', ! str_contains( $h, $name ) && str_contains( $h, 'No member farms match' ) );

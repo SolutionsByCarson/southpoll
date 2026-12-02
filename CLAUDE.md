@@ -20,7 +20,7 @@ needs the design or an open decision.
 - PHP is not on PATH: run scripts with `temp/scripts/wp-run.sh <script.php>` (Git Bash); plain-PHP tools use the Local
   binary path in `temp/scripts/README.md`. The site is Local by WP Engine; MySQL on port 10011.
 - Before calling a step done: `./wp-run.sh sp-plugin.php lint`, then the seven suites in order (auth → render → payments →
-  cron → phase2 → phase3 → phase4; counts as of 2026-11-25: 34 / 41 / 50 / 29 / 97 / 123 / 160), `contrast-check.php --shipped`
+  cron → phase2 → phase3 → phase4; counts as of 2026-12-02: 34 / 41 / 53 / 35 / 98 / 125 / 161), `contrast-check.php --shipped`
   after touching `sp-tokens.css`/`sp-ui.css`, `js-balance-check.php` after touching `assets/js`.
 - Verify protected screens in-process (the suites' `$render_section` / `rest_do_request`), never by forging cookies.
 - Every button WCAG AA; Alpine.js is bundled, no build step; keep `.sp-` class conventions and `sp-ui.css` tokens.
@@ -66,8 +66,9 @@ keeps a production pull from overwriting them on Local. After the push, `https:/
   Bump `launch_popup_version` to re-show the popup after a release.
 
 ## Current production state (2026-11-19 push; verify against the Status page before relying on it)
-- Plugin `SP_VERSION` 0.3.1, schema 0.5.1 (feedback round 1 pushed 2026-11-25, files only; see
-  `temp/11-feedback-round-1.md`). 1,196 users, 999 farms (876 geocoded; 118 have no usable address), 930 active
+- Plugin `SP_VERSION` 0.3.1, schema 0.5.1 (round 1, pushed 2026-11-25). **0.3.2 / 0.5.2 built 2026-12-02 (round 2:
+  Alpine JSON escaping, mail-outage handling, farm 162) — awaiting the files push; see `temp/11-feedback-round-2.md`.**
+  Local DB = production pull of 2026-12-02 (Stripe set to test). 1,196 users, 999 farms (876 geocoded; 118 have no usable address), 930 active
   memberships (terms from the registry export, most end 2026-12-31), 93 migrated listings with all 312 photos.
 - ON: legacy 301s, login notice, dashboard popup (version `2026-11`), feedback button (→ carson@), registry digest daily 08:00
   Central skipping quiet days (→ registry@southpoll.com), reCAPTCHA v3, e-mail verification. Stripe live (restricted

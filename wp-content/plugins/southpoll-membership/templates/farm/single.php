@@ -45,7 +45,7 @@ $sp_light_label = $card['active_listings'] > 0
 	? sprintf( /* translators: %d: count */ _n( '%d active listing', '%d active listings', (int) $card['active_listings'], 'southpoll-membership' ), (int) $card['active_listings'] )
 	: __( 'No active listings', 'southpoll-membership' );
 ?>
-<div class="sp-farm" x-data="spFarmPage(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)">
+<div class="sp-farm" x-data="spFarmPage(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)">
 
 	<?php if ( $preview ) : ?>
 		<div class="sp-alert sp-alert--warning">

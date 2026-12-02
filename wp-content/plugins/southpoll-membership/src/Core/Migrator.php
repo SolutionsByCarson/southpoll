@@ -109,7 +109,67 @@ final class Migrator {
 			'0.5.1' => function (): void {
 				$this->repair_phantom_renewals();
 			},
+			'0.5.2' => function (): void {
+				$this->repair_chained_phantoms();
+				$this->requeue_dead_mail();
+			},
 		];
+	}
+
+	/**
+	 * Feedback round 2 (F2.3 / R2.3): when Stripe delivered the phantom invoice.paid BEFORE checkout.session.completed,
+	 * the real payment extended the term from the phantom's end, so 0.5.1 could not restore `ends_at` (it no longer
+	 * matched the phantom's term_end). Pattern: a voided phantom P and a succeeded payment Q on the same membership with
+	 * Q.term_start = P.term_end while ends_at > P.term_end. Fix: move ends_at and Q's term back by P's length.
+	 * Idempotent: afterwards Q.term_start = P.term_start, so the pattern no longer matches.
+	 *
+	 * @return int memberships corrected
+	 */
+	public function repair_chained_phantoms(): int {
+		global $wpdb;
+		$payments    = Schema::table( 'sp_payments' );
+		$memberships = Schema::table( 'sp_memberships' );
+		$fixed       = 0;
+		foreach ( $wpdb->get_results( "SELECT * FROM {$payments} WHERE status = 'void' AND recurring = 1 AND method = 'stripe' AND term_start IS NOT NULL AND term_end IS NOT NULL ORDER BY id" ) as $p ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$m = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$memberships} WHERE id = %d", (int) $p->membership_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( ! $m || (string) $m->ends_at <= (string) $p->term_end ) {
+				continue;
+			}
+			$q = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$payments} WHERE membership_id = %d AND status = 'succeeded' AND term_start = %s AND id <> %d ORDER BY id LIMIT 1", (int) $m->id, (string) $p->term_end, (int) $p->id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( ! $q ) {
+				continue;
+			}
+			$days = (int) round( ( strtotime( $p->term_end . ' UTC' ) - strtotime( $p->term_start . ' UTC' ) ) / DAY_IN_SECONDS );
+			if ( $days < 1 ) {
+				continue;
+			}
+			$now      = Dates::now();
+			$new_end  = Dates::add_days( (string) $m->ends_at, -$days );
+			$q_start  = (string) $p->term_start;
+			$q_end    = Dates::add_days( (string) $q->term_end, -$days );
+			$wpdb->update( $payments, [ 'term_start' => $q_start, 'term_end' => $q_end, 'notes' => trim( (string) $q->notes . "\n[{$now}] Term corrected to {$q_start} – {$q_end}: the voided phantom renewal #{$p->id} had been applied first" ), 'updated_at' => $now ], [ 'id' => (int) $q->id ] );
+			$wpdb->update( $memberships, [ 'ends_at' => $new_end, 'status' => Dates::is_past( $new_end, $now ) ? 'expired' : 'active', 'notes' => trim( (string) $m->notes . "\n[{$now}] Phantom renewal #{$p->id} (applied before the real payment #{$q->id}) undone: end date moved from {$m->ends_at} to {$new_end}" ), 'updated_at' => $now ], [ 'id' => (int) $m->id ] );
+			$this->logger->info( "Chained phantom renewal undone: membership #{$m->id} (farm #{$m->farm_id}) ends {$new_end}, payment #{$q->id} term {$q_start} – {$q_end}" );
+			$fixed++;
+		}
+		return $fixed;
+	}
+
+	/**
+	 * Feedback round 2 (F2.2): the SendGrid credit outage of 2026-12-02 let 650 queued reminders burn all three attempts.
+	 * Give every dead row that died on "mailer returned false" a fresh set of attempts, starting one day after the files
+	 * land (time for the mail plan to be fixed; Status → "Retry queued e-mails now" sends sooner).
+	 *
+	 * @return int rows re-queued
+	 */
+	public function requeue_dead_mail(): int {
+		global $wpdb;
+		$table = Schema::table( 'sp_notification_queue' );
+		$n     = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET attempts = 0, send_after = %s WHERE sent_at IS NULL AND attempts >= %d AND error LIKE %s", Dates::add_days( Dates::now(), 1 ), 3, 'mailer returned false%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( $n ) {
+			$this->logger->info( "Re-queued {$n} dead e-mails (send from " . Dates::add_days( Dates::now(), 1 ) . ')' );
+		}
+		return $n;
 	}
 
 	/**

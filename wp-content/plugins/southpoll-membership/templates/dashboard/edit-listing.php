@@ -42,7 +42,7 @@ $sp_cfg = [
 	'status'     => $values['status'],
 ];
 ?>
-<div class="sp-farm-editor sp-listing-editor" x-data="spListingEditor(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)">
+<div class="sp-farm-editor sp-listing-editor" x-data="spListingEditor(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)">
 
 	<?php if ( $errors->has_errors() ) : ?>
 		<?php $sp_field_codes = array_diff( $errors->get_error_codes(), [ 'sp_limit', 'sp_membership_inactive', 'sp_forbidden' ] ); ?>

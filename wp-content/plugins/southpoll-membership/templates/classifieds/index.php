@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 
 $v = $config['values'];
 ?>
-<div class="sp-classifieds" x-data="spClassifieds(<?php echo esc_attr( (string) wp_json_encode( $config ) ); ?>)">
+<div class="sp-classifieds" x-data="spClassifieds(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $config ); ?>)">
 	<header class="sp-page__header sp-directory__header">
 		<div>
 			<?php if ( $category ) : ?><p class="sp-eyebrow"><a href="<?php echo esc_url( $urls->classifieds() ); ?>"><?php esc_html_e( 'Classifieds', 'southpoll-membership' ); ?></a></p><?php endif; ?>

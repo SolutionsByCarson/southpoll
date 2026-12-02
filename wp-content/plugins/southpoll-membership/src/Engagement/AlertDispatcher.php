@@ -126,9 +126,15 @@ final class AlertDispatcher implements Service {
 		return $n;
 	}
 
-	/** Queue worker. @return array{sent:int, failed:int, skipped:int} */
+	/** Consecutive transport failures with no success that count as a provider outage. */
+	public const OUTAGE_THRESHOLD = 5;
+
+	/** Queue worker. @return array{sent:int, failed:int, skipped:int, deferred?:int} */
 	public function process(): array {
-		$stats = [ 'sent' => 0, 'failed' => 0, 'skipped' => 0 ];
+		$stats      = [ 'sent' => 0, 'failed' => 0, 'skipped' => 0 ];
+		$failed_ids = [];
+		$outage     = false;
+		$transport  = $this->mailer->failures();
 		foreach ( $this->queue->pending( max( 1, (int) $this->settings->get( 'alerts_per_run', 50 ) ) ) as $row ) {
 			$message = $this->build( $row );
 			if ( null === $message ) {
@@ -140,8 +146,22 @@ final class AlertDispatcher implements Service {
 				$this->queue->mark_sent( (int) $row->id );
 				$stats['sent']++;
 			} else {
-				$this->queue->mark_failed( (int) $row->id, 'mailer returned false' );
+				$failed_ids[] = (int) $row->id;
 				$stats['failed']++;
+				// Round 2 (F2.2): N transport failures in a row with no success = the provider is down (credits exceeded,
+				// SMTP refused …). Stop hammering it and park the whole batch for an hour without spending attempts.
+				if ( 0 === $stats['sent'] && count( $failed_ids ) >= self::OUTAGE_THRESHOLD && $this->mailer->failures() - $transport >= self::OUTAGE_THRESHOLD ) {
+					$outage = true;
+					break;
+				}
+			}
+		}
+		if ( $outage ) {
+			$stats['deferred'] = $this->queue->defer_all_pending( 'outage: ' . ( $this->mailer->last_error() ?: 'mailer returned false' ), HOUR_IN_SECONDS );
+			$this->logger->warning( 'Mail outage detected: ' . ( $this->mailer->last_error() ?: 'wp_mail returned false' ) . " — {$stats['deferred']} queued e-mails deferred one hour, no attempts spent" );
+		} else {
+			foreach ( $failed_ids as $id ) {
+				$this->queue->mark_failed( $id, 'mailer returned false' );
 			}
 		}
 		if ( array_sum( $stats ) ) {

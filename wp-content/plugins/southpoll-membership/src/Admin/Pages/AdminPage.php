@@ -38,7 +38,7 @@ abstract class AdminPage {
 
 	/** @param array<string, mixed> $config */
 	protected function json( array $config ): string {
-		return esc_attr( (string) wp_json_encode( $config, JSON_UNESCAPED_SLASHES ) );
+		return \SouthPoll\Membership\Support\Html::json_attr( $config, JSON_UNESCAPED_SLASHES );
 	}
 
 	/** Query param (GET) read-only helper for filters and notices. */

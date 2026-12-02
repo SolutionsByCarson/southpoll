@@ -1,21 +1,37 @@
 # Build Log (append-only, newest first)
 
-## 2026-12-02 — Session 15 (opened): round 2 — production scan after the fresh pull; mail outage found
+## 2026-12-02 — Session 15: round 2 built on Local (plugin 0.3.2, schema 0.5.2); mail outage found on production
 
 - Carson pulled production (files + DB) into Local; Claude took `backup-db.php --label=production-pull-2026-12-02`, set
   `stripe.mode test`, confirmed the mail guard. Local DB = production as of 2026-12-02 ~16:30 UTC (1,220 users, 28 payments
   since 11-25, 9 voided phantom rows from the 0.5.1 repair).
-- Live scan with headless Chrome (`chrome.exe --headless=new --enable-logging=stderr --dump-dom`): `/classifieds/` throws
-  `Alpine Expression Error: Unexpected identifier 'forage'` → component dead (F2.1: `esc_attr( wp_json_encode() )` lets an
-  `&quot;` from pre-rendered HTML decode into a raw quote; reproduced on Local). Home, login, directory, farm and listing
-  pages: no console errors.
-- Pulled logs: **SendGrid "Maximum credits exceeded" since 2026-12-02 13:17 UTC** — 1,998 failed sends, 700 queued rows
-  unsent (650 dead at 3 attempts), 11 transactional mails lost; 811 memberships end 2027-01-01 (7-day reminders Dec 25,
-  expiry Jan 1). Round-1 webhook fix confirmed (`invoice.paid → already` ×31). Farm 162's term still carries one phantom
-  year (event order). 3 check claims pending. 21 farm slugs are URLs.
-- Backlog + proposed steps in `temp/11-feedback-round-2.md` (R2.1 JSON-attr helper, R2.2 queue outage handling + re-queue
-  + Status health, R2.3 farm 162 data step, R2.4 Jan-1 grace decision). Build waits for Carson's go; SendGrid plan is his
-  action today.
+- Live scan with headless Chrome (`chrome.exe --headless=new --enable-logging=stderr --dump-dom`): `/classifieds/` threw
+  `Alpine Expression Error: Unexpected identifier 'forage'` → component dead (F2.1). Home, login, directory, farm and
+  listing pages: no console errors. Pulled logs: **SendGrid "Maximum credits exceeded" since 2026-12-02 13:17 UTC** —
+  1,998 failed sends, 700 queued rows unsent (650 dead at 3 attempts), 11 transactional mails lost; 811 memberships end
+  2027-01-01 (7-day reminders Dec 25, expiry Jan 1). Farm 162 still carried one phantom year (event order). 3 check claims
+  pending. Backlog: `temp/11-feedback-round-2.md`.
+- Built (Carson: "proceed with all fixes you can apply"):
+  - **R2.1** `Support\Html::json_attr()` (JSON_HEX_TAG|AMP|QUOT|APOS before `esc_attr`) in all 12 Alpine config
+    attributes + `AdminPage::json()`. Suites: classifieds / listing / directory config attributes must `json_decode`
+    (listings §9 with an excerpt holding `"` and `&`, farms §9). Headless Chrome on Local with the production data: 0
+    Alpine errors (was 30+).
+  - **R2.2 / R2.5** `Mailer` records `sp_mail_last_ok` / `sp_mail_last_error` + `Mailer::health()`;
+    `AlertDispatcher::process()` detects an outage (5 transport failures, no success) and parks every ready row one hour
+    without spending attempts (`NotificationQueue::defer_all_pending`), plus `release_deferred()`, `revive_dead()`,
+    `count_dead()`; Status page shows "E-mail sending: OK / FAILING since … — error; N queued, M gave up" and a **Retry
+    queued e-mails now** button (`mail_retry`: revive + release + run the worker); wp-admin error notice while the last send
+    failed. Data step **0.5.2** `requeue_dead_mail()` gives the dead rows a fresh set of attempts starting one day after the
+    files land. Cron suite §9b (pre_wp_mail short-circuit as the failing provider), admin suite +1.
+  - **R2.3** data step 0.5.2 `repair_chained_phantoms()`: voided phantom applied before the real payment → end date and the
+    real payment's term moved back by the phantom's length. On the Local copy: farm 162 → ends 2028-01-01, payment #1008
+    term 2027-01-01 → 2028-01-01; idempotent. Payments suite §5d.
+- Suite hygiene for a Local DB that now carries production's queue: the cron suite restores parked rows' original
+  `send_after` and only releases its own farm's rows; the listings suite parks foreign ready rows around §12.
+- Regression: lint clean; auth 34 / render 41 / payments 53 / cron 35 / farms 98 / listings 125 / admin 161. No CSS/JS
+  touched. Committed + pushed; `/wpe-rollout` handoff + the ops prompt (`temp/12-ops-handoff-2026-12-02.md`) in the report.
+- Not built (decisions / ops): R2.4 Jan-1 grace window (needs Carson/Kathy), R2.6 claims → Kathy, R2.7 URL slugs, R2.8
+  subscription.updated ordering, R2.9 resend actions, SendGrid plan (Carson).
 
 ## 2026-11-25 — Session 14: feedback round 1 triaged and built on Local (plugin 0.3.1, schema 0.5.1); ready for the files push
 

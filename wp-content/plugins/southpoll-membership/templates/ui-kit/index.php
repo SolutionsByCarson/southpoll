@@ -104,7 +104,7 @@ $sp_rows = [
 	</div>
 </section>
 
-<section class="sp-section" x-data="spTable({ rows: <?php echo esc_attr( (string) wp_json_encode( $sp_rows ) ); ?>, columns: [ { key: 'farm', label: 'Farm' }, { key: 'owner', label: 'Owner' }, { key: 'state', label: 'State' }, { key: 'listings', label: 'Listings', type: 'number' }, { key: 'status', label: 'Status' } ], perPage: 5 })">
+<section class="sp-section" x-data="spTable({ rows: <?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_rows ); ?>, columns: [ { key: 'farm', label: 'Farm' }, { key: 'owner', label: 'Owner' }, { key: 'state', label: 'State' }, { key: 'listings', label: 'Listings', type: 'number' }, { key: 'status', label: 'Status' } ], perPage: 5 })">
 	<h2 class="sp-h2"><?php esc_html_e( 'Live table (client mode)', 'southpoll-membership' ); ?></h2>
 	<div class="sp-table-tools">
 		<label class="sp-table-search"><span class="sp-sr-only">Search</span><input class="sp-input" type="search" x-model.debounce.200ms="query" placeholder="Search all fields…"></label>

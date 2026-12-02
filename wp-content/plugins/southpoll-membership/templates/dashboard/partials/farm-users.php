@@ -21,7 +21,7 @@ $sp_rows = array_map( fn( $r ) => [
 ], $users );
 $sp_can = $context->can( 'manage_farm_users' );
 ?>
-<div class="sp-card" x-data="spFarmUsers(<?php echo esc_attr( (string) wp_json_encode( [ 'items' => $sp_rows, 'canManage' => $sp_can ] ) ); ?>)">
+<div class="sp-card" x-data="spFarmUsers(<?php echo \SouthPoll\Membership\Support\Html::json_attr( [ 'items' => $sp_rows, 'canManage' => $sp_can ] ); ?>)">
 	<div class="sp-card__header">
 		<h2 class="sp-card__title" style="margin:0"><?php esc_html_e( 'Farm users', 'southpoll-membership' ); ?></h2>
 		<span class="sp-badge" x-text="items.length + ' <?php echo esc_js( __( 'people', 'southpoll-membership' ) ); ?>'"></span>

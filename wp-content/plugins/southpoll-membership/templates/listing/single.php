@@ -44,7 +44,7 @@ $sp_cfg = [
 	'title'     => $listing->title,
 ];
 ?>
-<div class="sp-listing" x-data="spListingPage(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)">
+<div class="sp-listing" x-data="spListingPage(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)">
 
 	<?php if ( $preview ) : ?>
 		<div class="sp-alert sp-alert--warning"><strong><?php esc_html_e( 'Only you can see this listing right now.', 'southpoll-membership' ); ?></strong> <?php echo esc_html( 'expired' === $card['status'] ? __( 'It has expired — renew it from My Listings to put it back in the classifieds.', 'southpoll-membership' ) : __( 'It is not showing in the classifieds (inactive, sold more than two weeks ago, or the farm membership is not active).', 'southpoll-membership' ) ); ?> <a href="<?php echo esc_url( $card['edit_url'] ); ?>"><?php esc_html_e( 'Edit listing', 'southpoll-membership' ); ?></a></div>

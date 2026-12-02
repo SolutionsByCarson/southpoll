@@ -65,3 +65,18 @@ Severity: blocker / high / normal / low / idea. Decision: fix now / next round /
 ## Progress log
 - 2026-12-02 — pull landed (files + DB); Stripe → test on Local; backup taken; live scan + log/DB analysis done; backlog
   written. Waiting for Carson's go and the SendGrid decision.
+- 2026-12-02 — Carson: "proceed with all fixes you can apply". **R2.1 built**: `src/Support/Html.php` `json_attr()`; call
+  sites: `templates/classifieds/index.php`, `directory/index.php`, `farm/single.php`, `listing/single.php`,
+  `dashboard/{edit-listing,my-favorites,my-listings,saved-searches}.php`, `dashboard/partials/{farm-editor,farm-users}.php`,
+  `ui-kit/index.php`, `src/Admin/Pages/AdminPage.php`. Checks: listings §9 (archive + listing page, excerpt with `"`/`&`),
+  farms §9 (directory). Headless Chrome on Local with the production data: 0 Alpine errors.
+- 2026-12-02 — **R2.2 + R2.5 built**: `src/Email/Mailer.php` (health options, failure counter), `src/Engagement/
+  NotificationQueue.php` (`count_dead`, `defer_all_pending`, `release_deferred`, `revive_dead`), `src/Engagement/
+  AlertDispatcher.php` (outage detection, `OUTAGE_THRESHOLD` 5), `src/Admin/Pages/StatusPage.php` (health row, `mail_retry`
+  button), `src/Admin/Menu.php` (`mail_notice`), `src/Core/Migrator.php` `requeue_dead_mail()` in data step 0.5.2. Checks:
+  cron §9b (5), admin +1. On the Local copy the step re-queued the 650 dead reminders a day out.
+- 2026-12-02 — **R2.3 built**: `Migrator::repair_chained_phantoms()` in 0.5.2; payments §5d (3). Local copy: farm 162 ends
+  2028-01-01, payment #1008 term 2027-01-01 → 2028-01-01, second run 0. `SP_VERSION` 0.3.2, `SP_DB_VERSION` 0.5.2.
+- 2026-12-02 — Regression: lint clean; 34 / 41 / 53 / 35 / 98 / 125 / 161. Committed + pushed. Next: Carson's SendGrid plan
+  change → files-only push → Claude verifies → Carson presses **Status → Retry queued e-mails now** (or waits one day for the
+  automatic re-send) → ops items in `temp/12-ops-handoff-2026-12-02.md`.

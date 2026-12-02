@@ -58,7 +58,7 @@ $wpdb->query( "DELETE FROM {$wpdb->prefix}sp_stripe_events WHERE event_id LIKE '
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sp_payments WHERE farm_id = %d", $farm_id ) );
 // Fake Stripe ids are global; scrub them from any farm an earlier run touched so lookups resolve to THIS farm.
 $wpdb->query( "UPDATE {$wpdb->prefix}sp_memberships SET stripe_customer_id = '', stripe_subscription_id = '', auto_renew = 0 WHERE stripe_customer_id = 'cus_TEST1' OR stripe_subscription_id = 'sub_TEST1'" );
-$wpdb->query( "DELETE FROM {$wpdb->prefix}sp_payments WHERE stripe_checkout_session_id LIKE 'cs\\_test\\_%' OR stripe_subscription_id = 'sub_TEST1' OR stripe_invoice_id IN ('in_FIRST','in_FIRST2','in_CYCLE1','in_FAIL','in_ONE_TIME','in_ONE_TIME_2','in_CYCLE_NOSUB','in_PHANTOM') OR stripe_payment_intent_id IN ('pi_TEST1','pi_CYCLE1','pi_UNKNOWN','pi_NOSUB','pi_PHANTOM')" );
+$wpdb->query( "DELETE FROM {$wpdb->prefix}sp_payments WHERE stripe_checkout_session_id LIKE 'cs\\_test\\_%' OR stripe_subscription_id = 'sub_TEST1' OR stripe_invoice_id IN ('in_FIRST','in_FIRST2','in_CYCLE1','in_FAIL','in_ONE_TIME','in_ONE_TIME_2','in_CYCLE_NOSUB','in_PHANTOM','in_PHANTOM2') OR stripe_payment_intent_id IN ('pi_TEST1','pi_CYCLE1','pi_UNKNOWN','pi_NOSUB','pi_PHANTOM','pi_PHANTOM2','pi_REAL2')" );
 $mrepo->update( (int) $mrepo->ensure( $farm_id )->id, [ 'status' => 'none', 'starts_at' => null, 'ends_at' => null, 'auto_renew' => 0, 'stripe_customer_id' => '', 'stripe_subscription_id' => '', 'reminders_sent' => [], 'expired_at' => null ] );
 $ctx = $ctxs->for_user( $owner_id );
 
@@ -190,6 +190,19 @@ $check( 'second run changes nothing', 0 === $migrator->repair_phantom_renewals()
 $check( 'status label "Void"', 'Void' === PaymentRepository::status_label( 'void' ) );
 $mrepo->update( (int) $m->id, $keep );
 $wpdb->delete( $wpdb->prefix . 'sp_payments', [ 'id' => (int) $phantom->id ] );
+
+echo "\n== 5d. Round 2 R2.3: phantom applied BEFORE the checkout (farm 162 case) ==\n";
+$m  = $mrepo->for_farm( $farm_id ); $E = $m->ends_at;
+$ph = $prepo->create( [ 'membership_id' => (int) $m->id, 'farm_id' => $farm_id, 'user_id' => $owner_id, 'tier_id' => (int) $tier->id, 'amount_cents' => 10000, 'currency' => 'USD', 'method' => 'stripe', 'status' => 'void', 'stripe_invoice_id' => 'in_PHANTOM2', 'stripe_subscription_id' => '', 'stripe_payment_intent_id' => 'pi_PHANTOM2', 'recurring' => 1, 'paid_at' => Dates::now(), 'term_start' => $E, 'term_end' => Dates::add_days( $E, 365 ), 'notes' => '[x] Automatic renewal (invoice in_PHANTOM2)' . "\n" . '[x] Voided: not a payment' ] );
+$rq = $prepo->create( [ 'membership_id' => (int) $m->id, 'farm_id' => $farm_id, 'user_id' => $owner_id, 'tier_id' => (int) $tier->id, 'amount_cents' => 10000, 'currency' => 'USD', 'method' => 'stripe', 'status' => 'succeeded', 'stripe_payment_intent_id' => 'pi_REAL2', 'recurring' => 0, 'paid_at' => Dates::now(), 'term_start' => Dates::add_days( $E, 365 ), 'term_end' => Dates::add_days( $E, 730 ) ] );
+$mrepo->update( (int) $m->id, [ 'ends_at' => Dates::add_days( $E, 730 ) ] );
+$n  = $migrator->repair_chained_phantoms();
+$mf = $mrepo->for_farm( $farm_id ); $rf = $prepo->find( (int) $rq->id );
+$check( 'one chained phantom undone', 1 === $n, (string) $n );
+$check( 'end date moved back one year; real payment term shifted to start at the old end', $mf->ends_at === Dates::add_days( $E, 365 ) && $rf->term_start === $E && $rf->term_end === Dates::add_days( $E, 365 ) && str_contains( (string) $mf->notes, 'applied before the real payment' ), "{$mf->ends_at} / {$rf->term_start} – {$rf->term_end}" );
+$check( 'second run changes nothing', 0 === $migrator->repair_chained_phantoms() );
+$mrepo->update( (int) $m->id, [ 'ends_at' => $E ] );
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sp_payments WHERE id IN (%d, %d)", (int) $ph->id, (int) $rq->id ) );
 
 echo "\n== 6. Payment failure + subscription lifecycle events ==\n";
 $sent = [];

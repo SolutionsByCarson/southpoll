@@ -31,9 +31,10 @@ $saved_window = (string) $settings_svc->get( 'email_window_start', '' );
 $settings_svc->set( 'email_window_start', '' ); // send immediately: the checks below read what the mailer sends right after a run
 $wpdb->delete( $wpdb->prefix . 'sp_notification_queue', [ 'email_key' => 'message', 'user_id' => $owner_id ] ); // stale notices from an aborted run
 // Park everything else that is waiting in the queue (the site's own cron may have queued notices for other farms) so the drains below only send this farm's mail.
-$parked = array_map( 'intval', $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}sp_notification_queue WHERE sent_at IS NULL" ) );
-if ( $parked ) { $wpdb->query( "UPDATE {$wpdb->prefix}sp_notification_queue SET send_after = '2099-01-01 00:00:00' WHERE id IN (" . implode( ',', $parked ) . ')' ); }
-$unpark = function () use ( $wpdb, $parked ) { if ( $parked ) { $wpdb->query( "UPDATE {$wpdb->prefix}sp_notification_queue SET send_after = UTC_TIMESTAMP() WHERE id IN (" . implode( ',', $parked ) . ") AND send_after = '2099-01-01 00:00:00'" ); } };
+// Their original send_after is restored afterwards (Local holds production's re-queued reminders since 2026-12-02; they must stay a day out).
+$parked = $wpdb->get_results( "SELECT id, send_after FROM {$wpdb->prefix}sp_notification_queue WHERE sent_at IS NULL AND send_after <> '2099-01-01 00:00:00'", OBJECT_K ) ?: [];
+if ( $parked ) { $wpdb->query( "UPDATE {$wpdb->prefix}sp_notification_queue SET send_after = '2099-01-01 00:00:00' WHERE id IN (" . implode( ',', array_map( 'intval', array_keys( $parked ) ) ) . ')' ); }
+$unpark = function () use ( $wpdb, $parked ) { foreach ( $parked as $id => $row ) { $wpdb->update( $wpdb->prefix . 'sp_notification_queue', [ 'send_after' => (string) $row->send_after ], [ 'id' => (int) $id ] ); } };
 $run    = function ( ?string $at = null ) use ( $cron, $queue ) { $s = $cron->run( $at ); $queue->process(); return $s; }; // reminders are queued (T6.9): drain after every run
 $mrepo  = $c->get( MembershipRepository::class );
 $engine = $c->get( StatusEngine::class );
@@ -121,10 +122,50 @@ $set_end( 25 ); $sent = [];
 $s = $cron->run( $now );
 $pending = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}sp_notification_queue WHERE email_key = 'message' AND sent_at IS NULL" );
 $check( 'reminder is queued, not sent, while a window is set', 1 === $s['reminders'] && empty( $sent ) && $pending >= 1, "pending=$pending sent=" . implode( ',', $sent ) );
-$wpdb->query( "UPDATE {$wpdb->prefix}sp_notification_queue SET send_after = '2000-01-01 00:00:00' WHERE email_key = 'message' AND sent_at IS NULL" );
+$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}sp_notification_queue SET send_after = '2000-01-01 00:00:00' WHERE email_key = 'message' AND sent_at IS NULL AND user_id = %d", $owner_id ) ); // only this farm's rows: Local also holds production's re-queued reminders since 2026-12-02
 $queue->process();
 $check( 'queue worker rebuilds the message and sends it', [ 'membership.reminder(25d)' ] === $sent, implode( ',', $sent ) );
 $settings_svc->set( 'email_window_start', '' );
+
+echo "\n== 9b. Round 2 (F2.2 / F2.5): mail outage handling ==\n";
+// The suite's before_send capture never reaches wp_mail; park it so the mailer really calls wp_mail (short-circuited by pre_wp_mail).
+$nq         = $c->get( SouthPoll\Membership\Engagement\NotificationQueue::class );
+$migr       = $c->get( SouthPoll\Membership\Core\Migrator::class );
+$wpdb->query( "DELETE FROM {$wpdb->prefix}sp_notification_queue WHERE recipient LIKE 'sp-outage-%@example.test' OR recipient = 'sp-dead@example.test'" ); // leftovers of an aborted run
+$saved_hook = $GLOBALS['wp_filter']['sp/email/before_send'] ?? null;
+unset( $GLOBALS['wp_filter']['sp/email/before_send'] );
+$mail_fail = function () { return false; }; // ($fail is the suite's failure counter)
+add_filter( 'pre_wp_mail', $mail_fail, 1 );
+delete_option( 'sp_mail_last_ok' ); delete_option( 'sp_mail_last_error' );
+$ids = [];
+for ( $i = 0; $i < 6; $i++ ) {
+	$ids[] = $notifier->queue( ( new SouthPoll\Membership\Email\Messages\TestEmail() )->to( "sp-outage-{$i}@example.test" )->with( [ 'sent_by' => 'suite', 'dashboard_url' => home_url( '/' ) ] ), $owner_id, '2000-01-01 00:00:00' );
+}
+$in = implode( ',', array_map( 'intval', $ids ) );
+$r  = $queue->process();
+$attempts = (int) $wpdb->get_var( "SELECT MAX(attempts) FROM {$wpdb->prefix}sp_notification_queue WHERE id IN ($in)" );
+$deferred = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}sp_notification_queue WHERE id IN ($in) AND send_after > UTC_TIMESTAMP()" );
+$check( 'five transport failures with no success = outage: batch parked an hour, no attempts spent', 5 === $r['failed'] && 0 === $r['sent'] && ( $r['deferred'] ?? 0 ) >= 6 && 0 === $attempts && 6 === $deferred, json_encode( $r ) . " attempts=$attempts deferred=$deferred" );
+$mh = SouthPoll\Membership\Email\Mailer::health();
+$check( 'Mailer::health() reports down with time + error', $mh['down'] && ! empty( $mh['last_error']['at'] ), json_encode( $mh ) );
+remove_filter( 'pre_wp_mail', $mail_fail, 1 );
+$okf = function () { return true; };
+add_filter( 'pre_wp_mail', $okf, 1 );
+$wpdb->query( "UPDATE {$wpdb->prefix}sp_notification_queue SET send_after = '2000-01-01 00:00:00' WHERE id IN ($in)" ); // release only this test's rows (release_deferred() would also wake the suite's parked rows)
+$r = $queue->process();
+$sent_mine = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}sp_notification_queue WHERE id IN ($in) AND sent_at IS NOT NULL" );
+$check( 'provider back: the parked batch goes out, health up', 6 === $sent_mine && $r['sent'] >= 6 && ! SouthPoll\Membership\Email\Mailer::health()['down'], json_encode( $r ) . " mine=$sent_mine" );
+$dead = $nq->enqueue( 'message', $owner_id, 'sp-dead@example.test', [], '2000-01-01 00:00:00' );
+$wpdb->update( $wpdb->prefix . 'sp_notification_queue', [ 'attempts' => 3, 'error' => 'mailer returned false' ], [ 'id' => $dead ] );
+$check( 'count_dead sees the exhausted row', $nq->count_dead() >= 1 );
+$n = $migr->requeue_dead_mail();
+$row = $wpdb->get_row( $wpdb->prepare( "SELECT attempts, send_after FROM {$wpdb->prefix}sp_notification_queue WHERE id = %d", $dead ) );
+$check( '0.5.2 requeue_dead_mail: attempts reset, scheduled a day out', $n >= 1 && 0 === (int) $row->attempts && $row->send_after > Dates::now(), "n=$n attempts={$row->attempts} send_after={$row->send_after}" );
+$wpdb->update( $wpdb->prefix . 'sp_notification_queue', [ 'attempts' => 3 ], [ 'id' => $dead ] );
+$check( 'revive_dead gives fresh attempts now', $nq->revive_dead() >= 1 && 0 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT attempts FROM {$wpdb->prefix}sp_notification_queue WHERE id = %d", $dead ) ) );
+remove_filter( 'pre_wp_mail', $okf, 1 );
+if ( $saved_hook ) { $GLOBALS['wp_filter']['sp/email/before_send'] = $saved_hook; }
+$wpdb->query( "DELETE FROM {$wpdb->prefix}sp_notification_queue WHERE id IN ($in,$dead)" );
 
 $digest    = $c->get( SouthPoll\Membership\Memberships\RegistryDigest::class );
 $since     = Dates::add_days( Dates::now(), -1 );

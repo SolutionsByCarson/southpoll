@@ -65,6 +65,13 @@ final class StatusPage extends AdminPage {
 				Cron::unschedule();
 				Cron::schedule();
 				break;
+			case 'mail_retry':
+				// Round 2 (F2.2): after a provider outage, give dead rows fresh attempts, release deferred ones, run the worker.
+				$queue   = sp_membership()->get( \SouthPoll\Membership\Engagement\NotificationQueue::class );
+				$n       = $queue->revive_dead() + $queue->release_deferred();
+				$this->cron->run_now( 'queue' );
+				$action .= '_' . $n;
+				break;
 			case 'test_email':
 				$user = wp_get_current_user();
 				$sent = $this->mailer->send( ( new TestEmail() )->to( $user->user_email )->with( [ 'sent_by' => $user->display_name, 'dashboard_url' => $this->urls->dashboard() ] ) );
@@ -144,6 +151,15 @@ final class StatusPage extends AdminPage {
 					<tr><td><?php esc_html_e( 'reCAPTCHA', 'southpoll-membership' ); ?></td><td><?php echo $this->integrations->recaptcha_configured() ? 'configured' : '<span style="color:#a71000">not configured</span>'; ?></td></tr>
 					<tr><td><?php esc_html_e( 'Google Maps', 'southpoll-membership' ); ?></td><td><?php echo $this->integrations->maps_configured() ? 'configured' : '<span style="color:#b2892e">not configured</span>'; ?></td></tr>
 					<tr><td><?php esc_html_e( 'Email from', 'southpoll-membership' ); ?></td><td><?php echo esc_html( (string) $this->integrations->get( 'email.from_name' ) . ' <' . (string) $this->integrations->get( 'email.from_email' ) . '>' ); ?></td></tr>
+					<?php $sp_mail = Mailer::health(); $sp_q = sp_membership()->get( \SouthPoll\Membership\Engagement\NotificationQueue::class ); ?>
+					<tr><td><?php esc_html_e( 'E-mail sending', 'southpoll-membership' ); ?></td><td><?php
+						if ( $sp_mail['down'] ) {
+							echo '<span style="color:#a71000"><strong>' . esc_html__( 'FAILING', 'southpoll-membership' ) . '</strong> ' . esc_html( sprintf( /* translators: 1: UTC time, 2: error */ __( 'since %1$s UTC — %2$s', 'southpoll-membership' ), (string) $sp_mail['last_error']['at'], (string) $sp_mail['last_error']['error'] ) ) . '</span>';
+						} else {
+							echo esc_html( $sp_mail['last_ok'] ? sprintf( /* translators: %s: UTC time */ __( 'OK — last sent %s UTC', 'southpoll-membership' ), $sp_mail['last_ok'] ) : __( 'no send recorded yet', 'southpoll-membership' ) );
+						}
+						echo '; ' . esc_html( sprintf( /* translators: 1: queued, 2: dead */ __( '%1$d queued, %2$d gave up (use "Retry queued e-mails now" once the mail service works again)', 'southpoll-membership' ), $sp_q->count_pending(), $sp_q->count_dead() ) );
+					?></td></tr>
 					<tr><td><?php esc_html_e( 'Membership admin', 'southpoll-membership' ); ?></td><td><?php echo esc_html( (string) $this->settings->get( 'admin_contact.name' ) . ' · ' . (string) $this->settings->get( 'admin_contact.email' ) . ' · ' . (string) $this->settings->get( 'admin_contact.phone' ) ); ?></td></tr>
 					<tr><td><?php esc_html_e( 'Log directory', 'southpoll-membership' ); ?></td><td><code><?php echo esc_html( Logger::dir() ); ?></code></td></tr>
 				</tbody>
@@ -159,6 +175,7 @@ final class StatusPage extends AdminPage {
 				<?php $sp_digest = \SouthPoll\Membership\Memberships\RegistryDigest::status(); ?>
 				<button class="button" name="sp_status_action" value="digest_now" title="<?php echo esc_attr( $sp_digest['last'] ? sprintf( /* translators: %s: datetime */ __( 'Last sent %s (UTC); sends everything since then', 'southpoll-membership' ), $sp_digest['last'] ) : __( 'Never sent yet; the first run covers the last 7 days', 'southpoll-membership' ) ); ?>"><?php esc_html_e( 'Send registry digest now', 'southpoll-membership' ); ?></button>
 				<button class="button" name="sp_status_action" value="reschedule"><?php esc_html_e( 'Reschedule cron', 'southpoll-membership' ); ?></button>
+				<button class="button" name="sp_status_action" value="mail_retry" title="<?php esc_attr_e( 'Gives every e-mail that gave up a fresh set of attempts, releases deferred ones and runs the queue once. Use after fixing the mail service.', 'southpoll-membership' ); ?>"><?php esc_html_e( 'Retry queued e-mails now', 'southpoll-membership' ); ?></button>
 				<button class="button" name="sp_status_action" value="flush_rewrite"><?php esc_html_e( 'Flush rewrite rules', 'southpoll-membership' ); ?></button>
 				<button class="button" name="sp_status_action" value="geocode" <?php disabled( ! $this->geocoder->configured() ); ?> title="<?php esc_attr_e( 'Needs a Google geocoding key (Integrations)', 'southpoll-membership' ); ?>"><?php esc_html_e( 'Geocode farms missing coordinates', 'southpoll-membership' ); ?></button>
 				<button class="button button-primary" name="sp_status_action" value="test_email"><?php esc_html_e( 'Send test email to me', 'southpoll-membership' ); ?></button>

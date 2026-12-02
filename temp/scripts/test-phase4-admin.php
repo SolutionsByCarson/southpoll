@@ -215,6 +215,7 @@ $check( 'Integrations page renders keys masked + test buttons', str_contains( $h
 $h = $render( $c->get( ImportExportPage::class ) );
 $check( 'Import/Export page renders four resources', 4 === substr_count( $h, 'spAdminImport(' ) && str_contains( $h, 'action=sp_export' ) && str_contains( $h, 'action=sp_template' ) );
 $check( 'Status page renders', str_contains( $render( $c->get( StatusPage::class ) ), 'Versions' ) );
+$check( 'round 2: Status page shows e-mail health + retry button', str_contains( $sh = $render( $c->get( StatusPage::class ) ), 'Retry queued e-mails' ) && str_contains( $sh, 'E-mail sending' ) );
 $check( 'Meta Fields page renders', str_contains( $render( $c->get( MetaFieldsPage::class ) ), 'nav-tab' ) );
 
 /* --------------------------------------------------------------------- 3. users */

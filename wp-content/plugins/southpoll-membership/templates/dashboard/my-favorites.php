@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 
 $sp_cfg = [ 'farms' => $farms, 'listings' => $listings, 'prefs' => $prefs, 'shareUrl' => $share_url, 'classifiedsUrl' => $urls->classifieds(), 'directoryUrl' => $urls->directory() ];
 ?>
-<div class="sp-favorites" x-data="spMyFavorites(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)" @sp:favorite.window="onFavorite($event.detail)">
+<div class="sp-favorites" x-data="spMyFavorites(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)" @sp:favorite.window="onFavorite($event.detail)">
 	<?php if ( ! $verified ) : ?><div class="sp-alert sp-alert--warning"><?php esc_html_e( 'Verify your email address to add favorites.', 'southpoll-membership' ); ?> <a href="<?php echo esc_url( $urls->dashboard( 'account-details' ) ); ?>"><?php esc_html_e( 'Resend verification', 'southpoll-membership' ); ?></a></div><?php endif; ?>
 
 	<div class="sp-card sp-card--flat sp-farm-editor__head">

@@ -106,6 +106,7 @@ foreach ( $repo->for_farm( $farm_id ) as $old ) { $repo->delete( $old->id ); }
 $wpdb->delete( "{$p}sp_saved_searches", [ 'user_id' => $buyer ] );
 $wpdb->delete( "{$p}sp_favorites", [ 'user_id' => $buyer ] );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$p}sp_notification_queue WHERE user_id = %d", $buyer ) );
+if ( ! empty( $sp_parked ) ) { $wpdb->query( "UPDATE {$p}sp_notification_queue SET send_after = UTC_TIMESTAMP() WHERE id IN (" . implode( ',', $sp_parked ) . ')' ); $sp_parked = []; }
 $service->refresh_farm_stats( $farm_id );
 $ctxs->forget();
 $farm = $farms->find( $farm_id );
@@ -171,7 +172,7 @@ $check( 'S1: "Save draft" keeps the draft and says so', ( $sd = $editor->save( $
 $bad = $editor->save( $ctx_o(), $draft, [ 'title' => 'ab', 'categories' => [], 'price' => 'lots', 'content' => '' ], 'publish' );
 $check( 'validation: title, categories, price, content', is_wp_error( $bad ) && count( array_intersect( [ 'title', 'categories', 'price', 'content' ], $bad->get_error_codes() ) ) === 4, is_wp_error( $bad ) ? implode( ',', $bad->get_error_codes() ) : 'no error' );
 $sent = [];
-$l1 = $editor->save( $ctx_o(), $draft, [ 'title' => 'Registered South Poll bull ' . $stamp, 'excerpt' => 'Gentle 3-year-old herd sire.', 'content' => '<p>Calving ease, <strong>grass finished</strong> genetics.</p><script>x</script>', 'price' => '$2,500.00', 'price_label' => 'OBO', 'categories' => [ $cats['bulls'] ], 'status' => 'available' ], 'publish' );
+$l1 = $editor->save( $ctx_o(), $draft, [ 'title' => 'Registered South Poll bull ' . $stamp, 'excerpt' => 'Gentle 3-year-old "herd" sire & more.', 'content' => '<p>Calving ease, <strong>grass finished</strong> genetics.</p><script>x</script>', 'price' => '$2,500.00', 'price_label' => 'OBO', 'categories' => [ $cats['bulls'] ], 'status' => 'available' ], 'publish' );
 $check( 'publish ok: live, dates, slug, price, category', ! is_wp_error( $l1 ) && 'publish' === $l1->post_status && $l1->published_at && $l1->expires_at && 250000 === $l1->price_cents && 'OBO' === $l1->price_label && str_starts_with( $l1->slug, 'registered-south-poll-bull' ) && [ $cats['bulls'] ] === $l1->category_ids(), is_wp_error( $l1 ) ? $l1->get_error_message() : $l1->slug );
 $check( 'expires 60 days after publish', ! is_wp_error( $l1 ) && abs( Dates::days_until( $l1->expires_at ) - 60 ) <= 1, (string) Dates::days_until( $l1->expires_at ) );
 $check( 'content sanitised (script stripped)', ! str_contains( $l1->content, '<script' ) && str_contains( $l1->content, '<strong>' ) );
@@ -295,12 +296,15 @@ $check( 'buyer cannot use my-listings (403)', 403 === $rest( 'GET', 'my-listings
 
 echo "\n== 9. Page renders ==\n";
 $h = $render_route( 0, 'classifieds' );
+$sp_json_attr_ok = static function ( string $html, string $comp ): bool { return preg_match( '/x-data="' . $comp . '\((.*?)\)"/s', $html, $m ) && null !== json_decode( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ), true ); };
+$check( 'round 2 (F2.1): classifieds config attribute decodes as JSON although a card holds " and &', $sp_json_attr_ok( $h, 'spClassifieds' ) && str_contains( $h, 'herd' ), 'json ' . ( $sp_json_attr_ok( $h, 'spClassifieds' ) ? 'ok' : 'BROKEN' ) );
 $check( 'archive (guest): heading, cards, save-search button, filters', str_contains( $h, 'spClassifieds(' ) && str_contains( $h, $l1->title ) && str_contains( $h, 'Save this search' ) && str_contains( $h, 'sp-cl-farms' ), strlen( $h ) . ' bytes' );
 $h = $render_route( 0, 'category', [ 'sp_category' => 'bulls' ] );
 $check( 'category page: bulls listing only, SEO title', str_contains( $h, $l1->title ) && ! str_contains( $h, $l2->title ) && str_contains( $fresh( ClassifiedsController::class )->title( new RouteMatch( 'category', Routes::get( 'category' ), [ 'sp_category' => 'bulls' ] ) ), 'Bulls for sale' ) );
 $h = $render_route( 0, 'category', [ 'sp_category' => 'no-such-cat' ] );
 $check( 'unknown category → not-found page', str_contains( $h, 'Category not found' ) );
 $h = $render_route( 0, 'listing', [ 'sp_slug' => $l1->slug ], ListingPageController::class );
+$check( 'round 2 (F2.1): listing page config attribute decodes as JSON', $sp_json_attr_ok( $h, 'spListingPage' ) );
 $check( 'single (guest): title, price, inquiry form, farm block, related, no email', str_contains( $h, $l1->title ) && str_contains( $h, '$2,500 OBO' ) && str_contains( $h, 'Ask about this listing' ) && str_contains( $h, 'About the farm' ) && str_contains( $h, $l2->title ) && ! str_contains( $h, "farm-$stamp@example.test" ), strlen( $h ) . ' bytes' );
 $h = $render_route( $buyer, 'listing', [ 'sp_slug' => $l1->slug ], ListingPageController::class );
 $check( 'single (verified buyer): seller contact shown', str_contains( $h, "farm-$stamp@example.test" ) );
@@ -376,6 +380,9 @@ $check( 'buyer favorites the farm (setup)', null !== $fav_f );
 $favorites->set_notify( (int) $fav_f->id, true );
 $favorites->set_notify( $fav_l, true );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$p}sp_notification_queue WHERE user_id = %d", $buyer ) );
+// Park every other unsent row (Local holds production's re-queued reminders since 2026-12-02) so the drains below only see this buyer's alerts.
+$sp_parked = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$p}sp_notification_queue WHERE sent_at IS NULL AND send_after <= UTC_TIMESTAMP() AND user_id <> %d", $buyer ) ) );
+if ( $sp_parked ) { $wpdb->query( "UPDATE {$p}sp_notification_queue SET send_after = '2099-01-01 00:00:00' WHERE id IN (" . implode( ',', $sp_parked ) . ')' ); }
 delete_transient( 'sp_alert_farm_' . $buyer . '_' . $farm_id );
 $wpdb->update( "{$p}sp_saved_searches", [ 'last_notified_at' => null ], [ 'id' => $ss_id ] );
 $as( $owner );
@@ -470,6 +477,7 @@ foreach ( array_unique( $created ) as $lid ) { $l = $repo->find( (int) $lid ); i
 $wpdb->delete( "{$p}sp_saved_searches", [ 'user_id' => $buyer ] );
 $wpdb->delete( "{$p}sp_favorites", [ 'user_id' => $buyer ] );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$p}sp_notification_queue WHERE user_id = %d", $buyer ) );
+if ( ! empty( $sp_parked ) ) { $wpdb->query( "UPDATE {$p}sp_notification_queue SET send_after = UTC_TIMESTAMP() WHERE id IN (" . implode( ',', $sp_parked ) . ')' ); $sp_parked = []; }
 $service->refresh_farm_stats( $farm_id );
 $ctxs->forget();
 

@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 $sp_cfg = [ 'items' => $items, 'prefs' => $prefs, 'classifiedsUrl' => $urls->classifieds() ];
 ?>
-<div class="sp-saved-searches" x-data="spSavedSearches(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)">
+<div class="sp-saved-searches" x-data="spSavedSearches(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)">
 	<?php if ( ! $verified ) : ?><div class="sp-alert sp-alert--warning"><?php esc_html_e( 'Verify your email address to save searches.', 'southpoll-membership' ); ?> <a href="<?php echo esc_url( $urls->dashboard( 'account-details' ) ); ?>"><?php esc_html_e( 'Resend verification', 'southpoll-membership' ); ?></a></div><?php endif; ?>
 
 	<div class="sp-card">

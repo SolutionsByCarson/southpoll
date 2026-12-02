@@ -18,7 +18,7 @@ $sp_cfg = $payload + [ 'statuses' => $statuses, 'editBase' => $urls->edit_listin
 ?>
 <?php $view->display( 'dashboard/partials/membership-banner', compact( 'membership', 'context', 'urls' ) ); ?>
 
-<div class="sp-my-listings" x-data="spMyListings(<?php echo esc_attr( (string) wp_json_encode( $sp_cfg ) ); ?>)">
+<div class="sp-my-listings" x-data="spMyListings(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $sp_cfg ); ?>)">
 	<div class="sp-grid sp-grid--stats">
 		<div class="sp-stat"><span class="sp-stat__value" x-text="summary.active"><?php echo esc_html( (string) $payload['summary']['active'] ); ?></span><span class="sp-stat__label"><?php esc_html_e( 'Active listings', 'southpoll-membership' ); ?></span></div>
 		<div class="sp-stat sp-stat--accent"><span class="sp-stat__value" x-text="summary.remaining"><?php echo esc_html( (string) $payload['summary']['remaining'] ); ?></span><span class="sp-stat__label"><?php echo esc_html( sprintf( /* translators: %d: limit */ __( 'Remaining of %d', 'southpoll-membership' ), (int) $payload['summary']['limit'] ) ); ?></span></div>

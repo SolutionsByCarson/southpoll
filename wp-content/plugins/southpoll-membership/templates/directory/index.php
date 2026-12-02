@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 
 $sp_values = $config['values'];
 ?>
-<div class="sp-directory" x-data="spDirectory(<?php echo esc_attr( (string) wp_json_encode( $config ) ); ?>)">
+<div class="sp-directory" x-data="spDirectory(<?php echo \SouthPoll\Membership\Support\Html::json_attr( $config ); ?>)">
 	<header class="sp-page__header sp-directory__header">
 		<div>
 			<h1 class="sp-page__title"><?php echo esc_html( $heading ); ?></h1>

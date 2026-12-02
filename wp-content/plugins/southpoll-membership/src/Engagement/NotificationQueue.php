@@ -67,6 +67,35 @@ final class NotificationQueue {
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} WHERE sent_at IS NULL AND attempts < %d", self::MAX_ATTEMPTS ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
+	/** Rows that used up their attempts without being sent. */
+	public function count_dead(): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} WHERE sent_at IS NULL AND attempts >= %d", self::MAX_ATTEMPTS ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Mail outage (round 2, F2.2): push every row that is ready to go $seconds into the future WITHOUT spending an
+	 * attempt, so a provider outage cannot burn the retries of hundreds of reminders in a few runs. Returns rows moved.
+	 */
+	public function defer_all_pending( string $error, int $seconds ): int {
+		global $wpdb;
+		$now = Dates::now();
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET send_after = %s, error = %s WHERE sent_at IS NULL AND attempts < %d AND send_after <= %s", gmdate( 'Y-m-d H:i:s', time() + $seconds ), mb_substr( $error, 0, 500 ), self::MAX_ATTEMPTS, $now ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/** Make deferred rows ready now (after the outage is over). */
+	public function release_deferred(): int {
+		global $wpdb;
+		$now = Dates::now();
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET send_after = %s WHERE sent_at IS NULL AND attempts < %d AND send_after > %s", $now, self::MAX_ATTEMPTS, $now ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/** Give dead rows a fresh set of attempts from $send_after (default: now). Returns rows revived. */
+	public function revive_dead( ?string $send_after = null ): int {
+		global $wpdb;
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET attempts = 0, send_after = %s WHERE sent_at IS NULL AND attempts >= %d", $send_after ?: Dates::now(), self::MAX_ATTEMPTS ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
 	/** Remove sent/failed rows older than N days. */
 	public function purge( int $days ): int {
 		global $wpdb;
