@@ -80,3 +80,10 @@ Severity: blocker / high / normal / low / idea. Decision: fix now / next round /
 - 2026-12-02 — Regression: lint clean; 34 / 41 / 53 / 35 / 98 / 125 / 161. Committed + pushed. Next: Carson's SendGrid plan
   change → files-only push → Claude verifies → Carson presses **Status → Retry queued e-mails now** (or waits one day for the
   automatic re-send) → ops items in `temp/12-ops-handoff-2026-12-02.md`.
+- 2026-12-02 — Incident on Local, no production impact: an aborted cron-suite run (closure name clash in the new §9b)
+  skipped the suite's restore step and left 1,008 production memberships parked as status "none" on the Local copy. Fixed
+  by restoring `20261202-163235-production-pull-2026-12-02.sql.gz` with the new `temp/scripts/restore-db.php`, setting
+  Stripe back to test, letting 0.5.2 run again (farm 162 + 650 re-queued) and re-running all seven suites on the clean
+  copy: 34 / 41 / 53 / 35 / 93 / 125 / 161 (farms shows 93 on a fresh DB and 98 once the listings/admin suites have
+  created their second test farm). The cron suite now restores parked memberships and queue rows on shutdown as well.
+  Memberships after: 933 active, 811 ending 2027-01-01 — identical to the pull.

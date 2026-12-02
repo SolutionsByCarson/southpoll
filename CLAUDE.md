@@ -20,11 +20,13 @@ needs the design or an open decision.
 - PHP is not on PATH: run scripts with `temp/scripts/wp-run.sh <script.php>` (Git Bash); plain-PHP tools use the Local
   binary path in `temp/scripts/README.md`. The site is Local by WP Engine; MySQL on port 10011.
 - Before calling a step done: `./wp-run.sh sp-plugin.php lint`, then the seven suites in order (auth → render → payments →
-  cron → phase2 → phase3 → phase4; counts as of 2026-12-02: 34 / 41 / 53 / 35 / 98 / 125 / 161), `contrast-check.php --shipped`
+  cron → phase2 → phase3 → phase4; counts as of 2026-12-02: 34 / 41 / 53 / 35 / 93 / 125 / 161; farms reads 98 once the later suites have run once on the DB), `contrast-check.php --shipped`
   after touching `sp-tokens.css`/`sp-ui.css`, `js-balance-check.php` after touching `assets/js`.
 - Verify protected screens in-process (the suites' `$render_section` / `rest_do_request`), never by forging cookies.
 - Every button WCAG AA; Alpine.js is bundled, no build step; keep `.sp-` class conventions and `sp-ui.css` tokens.
-- `temp/scripts/backup-db.php --label=…` before any destructive data step on Local.
+- `temp/scripts/backup-db.php --label=…` before any destructive data step on Local; `restore-db.php <dump> --yes` puts a
+  dump back (then set Stripe to test again). The suites park and restore production rows on Local; an aborted run can leave
+  the Local copy dirty — compare membership counts with the pull before trusting Local data.
 - Keep `temp/08-soft-launch-plan.md` §3 (progress log) and `temp/03-build-todo.md` current as steps finish.
 - Report each step with what changed, what was tested, what is next. Do not push to WP Engine or touch production data;
   Carson pushes. Reversible Local work needs no confirmation.

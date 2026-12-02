@@ -45,6 +45,8 @@ $now    = Dates::now();
 $others = $wpdb->get_results( $wpdb->prepare( "SELECT id, status, ends_at, reminders_sent FROM {$wpdb->prefix}sp_memberships WHERE farm_id <> %d", $farm_id ) );
 foreach ( $others as $o ) { $wpdb->update( $wpdb->prefix . 'sp_memberships', [ 'status' => 'none' ], [ 'id' => $o->id ] ); }
 $restore_others = function () use ( $wpdb, $others ) { foreach ( $others as $o ) { $wpdb->update( $wpdb->prefix . 'sp_memberships', [ 'status' => $o->status, 'ends_at' => $o->ends_at, 'reminders_sent' => $o->reminders_sent ], [ 'id' => $o->id ] ); } };
+// A fatal mid-run must not leave 1,000 production memberships parked as "none" (happened 2026-12-02): restore on shutdown too (idempotent).
+register_shutdown_function( function () use ( $restore_others, $unpark ) { $restore_others(); $unpark(); } );
 
 $engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8, 'auto_renew' => false ] );
 $m = $mrepo->for_farm( $farm_id );

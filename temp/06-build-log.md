@@ -28,7 +28,10 @@
     term 2027-01-01 → 2028-01-01; idempotent. Payments suite §5d.
 - Suite hygiene for a Local DB that now carries production's queue: the cron suite restores parked rows' original
   `send_after` and only releases its own farm's rows; the listings suite parks foreign ready rows around §12.
-- Regression: lint clean; auth 34 / render 41 / payments 53 / cron 35 / farms 98 / listings 125 / admin 161. No CSS/JS
+- Local incident (no production impact): an aborted cron-suite run left 1,008 memberships parked as "none" on the Local
+  copy; restored from the pull backup with the new `temp/scripts/restore-db.php`, cron suite now restores on shutdown.
+- Regression on the clean copy: lint clean; auth 34 / render 41 / payments 53 / cron 35 / farms 93 (98 after the later suites
+  have run once) / listings 125 / admin 161. No CSS/JS
   touched. Committed + pushed; `/wpe-rollout` handoff + the ops prompt (`temp/12-ops-handoff-2026-12-02.md`) in the report.
 - Not built (decisions / ops): R2.4 Jan-1 grace window (needs Carson/Kathy), R2.6 claims → Kathy, R2.7 URL slugs, R2.8
   subscription.updated ordering, R2.9 resend actions, SendGrid plan (Carson).
