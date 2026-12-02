@@ -1,5 +1,22 @@
 # Build Log (append-only, newest first)
 
+## 2026-12-02 — Session 15 (opened): round 2 — production scan after the fresh pull; mail outage found
+
+- Carson pulled production (files + DB) into Local; Claude took `backup-db.php --label=production-pull-2026-12-02`, set
+  `stripe.mode test`, confirmed the mail guard. Local DB = production as of 2026-12-02 ~16:30 UTC (1,220 users, 28 payments
+  since 11-25, 9 voided phantom rows from the 0.5.1 repair).
+- Live scan with headless Chrome (`chrome.exe --headless=new --enable-logging=stderr --dump-dom`): `/classifieds/` throws
+  `Alpine Expression Error: Unexpected identifier 'forage'` → component dead (F2.1: `esc_attr( wp_json_encode() )` lets an
+  `&quot;` from pre-rendered HTML decode into a raw quote; reproduced on Local). Home, login, directory, farm and listing
+  pages: no console errors.
+- Pulled logs: **SendGrid "Maximum credits exceeded" since 2026-12-02 13:17 UTC** — 1,998 failed sends, 700 queued rows
+  unsent (650 dead at 3 attempts), 11 transactional mails lost; 811 memberships end 2027-01-01 (7-day reminders Dec 25,
+  expiry Jan 1). Round-1 webhook fix confirmed (`invoice.paid → already` ×31). Farm 162's term still carries one phantom
+  year (event order). 3 check claims pending. 21 farm slugs are URLs.
+- Backlog + proposed steps in `temp/11-feedback-round-2.md` (R2.1 JSON-attr helper, R2.2 queue outage handling + re-queue
+  + Status health, R2.3 farm 162 data step, R2.4 Jan-1 grace decision). Build waits for Carson's go; SendGrid plan is his
+  action today.
+
 ## 2026-11-25 — Session 14: feedback round 1 triaged and built on Local (plugin 0.3.1, schema 0.5.1); ready for the files push
 
 - Intake: `temp/feedback/2026-11-25.csv` (5 rows, Kathy ×4 + Nathan ×1; no notes outside the button). Triage + decisions in

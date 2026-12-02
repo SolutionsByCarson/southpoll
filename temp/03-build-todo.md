@@ -148,3 +148,12 @@ plugin (Paul's listing #8048 exists there).
 - [ ] R1.5 Purge orphan feedback screenshots — round 2.
 - [ ] R1.6 Production: 301 `/website-faq/` → `/members/help/` in the 301 Redirects plugin (Carson, no code).
 - [x] Release 0.3.1 pushed and verified 2026-11-25 (files only). Remaining for Carson: farm 253 check, Stripe single-charge check, e-mail to Kathy. (Was:) Carson pushes files (Local → Connect → Push → Production, files only), clears the WP Engine cache; Claude verifies over HTTPS; Carson checks farm 253 and the single Stripe charge, tells Kathy.
+
+## Feedback round 2 (opened 2026-12-02, `temp/11-feedback-round-2.md`)
+
+- [ ] Carson today: SendGrid plan (credits exceeded since 2026-12-02 13:17 UTC); tell Kathy about 3 pending check claims; decide R2.4.
+- [ ] R2.1 `Html::json_attr()` for every Alpine config attribute (classifieds dead on production) — blocker.
+- [ ] R2.2 Queue outage handling, re-queue of the 650 dead reminders, Status-page mail health + retry button — blocker.
+- [ ] R2.3 Data step: farm 162 phantom year (event-order case); Carson e-mails the 9 affected members.
+- [ ] R2.4 Jan-1 cliff: grace window decision (811 memberships end 2027-01-01).
+- [ ] R2.7 URL-shaped farm slugs (21), R2.8 subscription.updated ordering, R2.9 resend actions — later.
