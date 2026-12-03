@@ -1,5 +1,21 @@
 # Build Log (append-only, newest first)
 
+## 2026-12-02 (evening) — Session 15b: 0.3.2 / 0.5.2 pushed to production and verified; member e-mail drafts
+
+- Carson pushed files only (Local → Connect → Push → Production) at ~02:10 UTC 12-03 and cleared the cache. Read-only HTTPS
+  verification: ping `version 0.3.2`; `/classifieds/` in headless Chrome: **0 console errors**, 41 listing cards rendered,
+  `spClassifieds(` attribute entity-escaped, listings REST answering; `/members/` directory: 0 console errors, 468 farm
+  cards, map container present; every plugin asset `?ver=0.3.2`; `/temp/`, `/CLAUDE.md`, the mail guard → 404; legacy
+  `/listing-category/bulls/` → 301 `/classifieds/bulls/`. Schema 0.5.2 (farm 162 repair, dead-mail re-queue) runs on the
+  first admin request and is not visible over HTTPS — Carson / the ops agent confirm it on SouthPoll → Status.
+- Drafted the member e-mails for hand-off Item 4 with the real dates per farm from the Local copy of the pull:
+  `temp/feedback/2026-12-02-member-emails.md` (A: 8 phantom-receipt farms, B: 3 receipt-less renewals of 12-02, C: Coggin
+  Ranch verification, D: 2 check-claim acknowledgements). Checked Running Double H while at it: the registry export already
+  had them paid through 2027, the $0 row is the auto-renew setup, the $100 bought 2028 — consistent, but their subscription
+  will bill on 2028-01-01, a year before the paid term ends (note in the file). Hand-off prompt Item 4 now points at the file.
+- Production is on 0.3.2 / 0.5.2; CLAUDE.md production state updated. Still open: SendGrid plan (Carson / agent), Status →
+  Retry queued e-mails, R2.4 decision before 12-25, R2.7 / R2.8 / R2.9 next round.
+
 ## 2026-12-02 — Session 15: round 2 built on Local (plugin 0.3.2, schema 0.5.2); mail outage found on production
 
 - Carson pulled production (files + DB) into Local; Claude took `backup-db.php --label=production-pull-2026-12-02`, set

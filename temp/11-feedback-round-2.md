@@ -87,3 +87,6 @@ Severity: blocker / high / normal / low / idea. Decision: fix now / next round /
   copy: 34 / 41 / 53 / 35 / 93 / 125 / 161 (farms shows 93 on a fresh DB and 98 once the listings/admin suites have
   created their second test farm). The cron suite now restores parked memberships and queue rows on shutdown as well.
   Memberships after: 933 active, 811 ending 2027-01-01 — identical to the pull.
+- 2026-12-02 (evening) — **Released.** Carson pushed files only; ping 0.3.2; headless Chrome on `/classifieds/` and `/members/`: 0
+  console errors, cards + map rendered; assets `?ver=0.3.2`; ignored files 404; legacy 301 OK. Member e-mail drafts for Item 4
+  in `temp/feedback/2026-12-02-member-emails.md`. Round 2 code complete; R2.4 decision, R2.6 (Kathy), R2.7–R2.9 stay open.

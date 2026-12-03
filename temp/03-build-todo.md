@@ -155,6 +155,6 @@ plugin (Paul's listing #8048 exists there).
 - [x] R2.1 `Html::json_attr()` for every Alpine config attribute (classifieds dead on production). — Built 2026-12-02.
 - [x] R2.2 / R2.5 Queue outage handling, re-queue of the dead reminders (0.5.2), Status-page mail health + "Retry queued e-mails now", admin notice. — Built 2026-12-02.
 - [x] R2.3 Data step 0.5.2: farm 162 phantom year (event-order case). — Built 2026-12-02; Carson e-mails the 9 affected members.
-- [ ] Release 0.3.2: Carson pushes files (Local → Connect → Push → Production, files only), clears the cache; Claude verifies; Carson presses Status → Retry queued e-mails now once SendGrid works.
+- [x] Release 0.3.2 pushed and verified 2026-12-02 evening (files only; ping 0.3.2, classifieds + directory console clean, assets 0.3.2). Remaining for Carson: SendGrid plan, then Status → Retry queued e-mails now. (Was:) Carson pushes files (Local → Connect → Push → Production, files only), clears the cache; Claude verifies; Carson presses Status → Retry queued e-mails now once SendGrid works.
 - [ ] R2.4 Jan-1 cliff: grace window decision (811 memberships end 2027-01-01).
 - [ ] R2.7 URL-shaped farm slugs (21), R2.8 subscription.updated ordering, R2.9 resend actions — later.
