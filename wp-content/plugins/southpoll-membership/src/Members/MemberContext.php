@@ -26,7 +26,8 @@ final class MemberContext {
 		public readonly ?object $farm,
 		public readonly ?object $membership,
 		private readonly int $expiring_window_days = 30,
-		private readonly string $now = ''
+		private readonly string $now = '',
+		private readonly int $grace_days = 0
 	) {}
 
 	public function is_logged_in(): bool {
@@ -78,18 +79,35 @@ final class MemberContext {
 	}
 
 	/**
-	 * Membership status with the derived "expired" check applied (ends_at in the past).
-	 * One of: none | pending | active | expired | cancelled.
+	 * Membership status with the derived "expired" check applied (ends_at in the past, grace period over).
+	 * One of: none | pending | active | expired | cancelled. Mirrors StatusEngine::effective_status().
 	 */
 	public function membership_status(): string {
 		if ( null === $this->membership ) {
 			return 'none';
 		}
 		$status = (string) ( $this->membership->status ?? 'none' );
-		if ( 'active' === $status && ! empty( $this->membership->ends_at ) && $this->membership->ends_at <= $this->now() ) {
+		if ( 'active' === $status && ! empty( $this->membership->ends_at ) && $this->membership->ends_at <= $this->now() && ! $this->in_grace() ) {
 			return 'expired';
 		}
 		return $status;
+	}
+
+	/** Term ended, but the farm stays visible for `membership_grace_days` more days (R2.4); the dashboard shows the renew banner. */
+	public function in_grace(): bool {
+		if ( null === $this->membership || 'active' !== (string) ( $this->membership->status ?? '' ) || empty( $this->membership->ends_at ) || $this->grace_days <= 0 ) {
+			return false;
+		}
+		$ends = (string) $this->membership->ends_at;
+		return $ends <= $this->now() && $this->grace_ends_at() > $this->now();
+	}
+
+	/** End date plus the grace period, MySQL UTC; null without a membership. */
+	public function grace_ends_at(): ?string {
+		if ( null === $this->membership || empty( $this->membership->ends_at ) ) {
+			return null;
+		}
+		return gmdate( 'Y-m-d H:i:s', strtotime( $this->membership->ends_at . ' UTC' ) + $this->grace_days * DAY_IN_SECONDS );
 	}
 
 	public function farm_active(): bool {

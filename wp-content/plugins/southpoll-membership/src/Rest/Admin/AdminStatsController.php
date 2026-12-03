@@ -10,8 +10,10 @@ declare( strict_types=1 );
 namespace SouthPoll\Membership\Rest\Admin;
 
 use SouthPoll\Membership\Core\Schema;
+use SouthPoll\Membership\Core\Settings;
 use SouthPoll\Membership\Engagement\NotificationQueue;
 use SouthPoll\Membership\Listings\ListingTypes;
+use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Payments\PaymentRepository;
 use SouthPoll\Membership\Rest\BaseController;
 use SouthPoll\Membership\Routing\Urls;
@@ -21,7 +23,7 @@ use WP_REST_Response;
 
 final class AdminStatsController extends BaseController {
 
-	public function __construct( private NotificationQueue $queue, private PaymentRepository $payments, private Urls $urls ) {}
+	public function __construct( private NotificationQueue $queue, private PaymentRepository $payments, private Urls $urls, private Settings $settings ) {}
 
 	public function register_routes(): void {
 		$this->route( '/admin/stats', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => [ self::class, 'require_staff' ] ] ] );
@@ -35,6 +37,7 @@ final class AdminStatsController extends BaseController {
 	public function stats(): array {
 		global $wpdb;
 		$now     = Dates::now();
+		$cutoff  = StatusEngine::visibility_cutoff( StatusEngine::grace_days_for( $this->settings ), $now ); // R2.4 grace period
 		$members = Schema::table( 'sp_members' );
 		$fu      = Schema::table( 'sp_farm_users' );
 		$farms   = Schema::table( 'sp_farms' );
@@ -53,10 +56,11 @@ final class AdminStatsController extends BaseController {
 			'unverified'         => $v( "SELECT COUNT(*) FROM {$members} WHERE email_verified_at IS NULL" ),
 			'suspended'          => $v( "SELECT COUNT(*) FROM {$members} WHERE status = 'suspended'" ),
 			'farms_total'        => $v( "SELECT COUNT(*) FROM {$farms}" ),
-			'farms_public'       => $v( "SELECT COUNT(*) FROM {$farms} f JOIN {$ms} m ON m.farm_id = f.id WHERE f.status = 'active' AND m.status = 'active' AND (m.ends_at IS NULL OR m.ends_at > %s)", $now ),
+			'farms_public'       => $v( "SELECT COUNT(*) FROM {$farms} f JOIN {$ms} m ON m.farm_id = f.id WHERE f.status = 'active' AND m.status = 'active' AND (m.ends_at IS NULL OR m.ends_at > %s)", $cutoff ),
 			'memberships_active' => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'active' AND (ends_at IS NULL OR ends_at > %s)", $now ),
+			'memberships_grace'  => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'active' AND ends_at <= %s AND ends_at > %s", $now, $cutoff ),
 			'memberships_expiring' => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'active' AND ends_at > %s AND ends_at <= %s", $now, Dates::add_days( $now, 30 ) ),
-			'memberships_expired'  => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'expired' OR (status = 'active' AND ends_at <= %s)", $now ),
+			'memberships_expired'  => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'expired' OR (status = 'active' AND ends_at <= %s)", $cutoff ),
 			'memberships_pending'  => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'pending'" ),
 			'memberships_none'     => $v( "SELECT COUNT(*) FROM {$ms} WHERE status = 'none'" ),
 			'auto_renew'           => $v( "SELECT COUNT(*) FROM {$ms} WHERE auto_renew = 1 AND status = 'active'" ),

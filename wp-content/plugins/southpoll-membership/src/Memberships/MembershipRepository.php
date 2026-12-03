@@ -107,6 +107,12 @@ final class MembershipRepository {
 		return $wpdb->get_results( "SELECT * FROM {$this->table()} WHERE status = 'expired'" ) ?: []; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
+	/** Rows whose term is over: stored expired, or still active with the end date passed (grace period). @return object[] */
+	public function lapsed_rows( string $now ): array {
+		global $wpdb;
+		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->table()} WHERE status = 'expired' OR (status = 'active' AND ends_at IS NOT NULL AND ends_at <= %s)", $now ) ) ?: []; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
 	/** @return array<string, int> status => count */
 	public function counts_by_status(): array {
 		global $wpdb;

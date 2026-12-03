@@ -26,14 +26,16 @@ final class StatusEngine {
 	) {}
 
 	/**
-	 * Status with the "ends_at already passed" check applied (cron may not have run yet).
+	 * Status with the "ends_at already passed" check applied (cron may not have run yet). A membership inside the grace
+	 * period (R2.4: `membership_grace_days` after ends_at) still counts as active — farm page, directory entry and
+	 * listings stay visible, the member keeps the dashboard and sees a "renew" banner; see in_grace().
 	 */
 	public function effective_status( ?object $membership, ?string $now = null ): string {
 		if ( null === $membership ) {
 			return 'none';
 		}
 		$status = (string) $membership->status;
-		if ( 'active' === $status && Dates::is_past( $membership->ends_at ?? null, $now ) ) {
+		if ( 'active' === $status && Dates::is_past( $membership->ends_at ?? null, $now ) && ! $this->in_grace( $membership, $now ) ) {
 			return 'expired';
 		}
 		return $status;
@@ -41,6 +43,44 @@ final class StatusEngine {
 
 	public function is_active( ?object $membership, ?string $now = null ): bool {
 		return 'active' === $this->effective_status( $membership, $now );
+	}
+
+	/** Days a lapsed membership stays visible after its end date (Settings → Memberships; 0 when the switch is off). */
+	public function grace_days(): int {
+		return self::grace_days_for( $this->settings );
+	}
+
+	/**
+	 * One switch + one number (Carson, 2026-12-03): 0 unless `membership_grace_enabled` is on, otherwise
+	 * `membership_grace_days`. Every reader of the grace setting goes through here.
+	 */
+	public static function grace_days_for( Settings $settings ): int {
+		if ( ! $settings->get( 'membership_grace_enabled', true ) ) {
+			return 0;
+		}
+		return max( 0, (int) $settings->get( 'membership_grace_days', 0 ) );
+	}
+
+	/** Stored active, end date passed, grace not over yet. */
+	public function in_grace( ?object $membership, ?string $now = null ): bool {
+		if ( null === $membership || 'active' !== (string) $membership->status || empty( $membership->ends_at ) ) {
+			return false;
+		}
+		$grace = $this->grace_days();
+		return $grace > 0 && Dates::is_past( (string) $membership->ends_at, $now ) && ! Dates::is_past( $this->grace_ends_at( $membership ), $now );
+	}
+
+	/** End date plus the grace period (the moment the farm really leaves the directory). */
+	public function grace_ends_at( object $membership ): ?string {
+		return empty( $membership->ends_at ) ? null : Dates::add_days( (string) $membership->ends_at, $this->grace_days() );
+	}
+
+	/**
+	 * The instant an end date must be after for the membership to count as visible right now (now minus grace), for
+	 * the SQL rules in DirectoryQuery, ListingQuery, ListingVisibility and the admin tables.
+	 */
+	public static function visibility_cutoff( int $grace_days, ?string $now = null ): string {
+		return Dates::add_days( $now ?? Dates::now(), -max( 0, $grace_days ) );
 	}
 
 	public function days_remaining( ?object $membership ): ?int {

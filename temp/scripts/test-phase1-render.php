@@ -59,6 +59,18 @@ $farm_r   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix
 $engine_r->activate( $farm_r, $c->get( \SouthPoll\Membership\Memberships\TierRepository::class )->default(), [ 'source' => 'offline', 'actor' => 8, 'auto_renew' => false ] ); $c->get( ContextProvider::class )->forget();
 $h = $render_section( (int) $owner, 'manage-membership' );
 $check( 'cancel card (auto-renew off): disabled button + "nothing to cancel" note with the end date', str_contains( $h, 'There is nothing to cancel' ) && str_contains( $h, 'NOT set to renew automatically' ) && preg_match( '/<button[^>]*sp-btn--danger[^>]*\bdisabled\b/', $h ) && ! str_contains( $h, 'value="cancel"' ), strlen( $h ) . ' bytes' );
+// R2.4 grace window: term ended yesterday, grace 30 → the home banner says "ended … please renew" with the visible-until date;
+// My Membership carries the same badge; the Help Center explains the window.
+$settings_r = $c->get( \SouthPoll\Membership\Core\Settings::class ); $saved_grace_r = (int) $settings_r->get( 'membership_grace_days', 0 ); $settings_r->set( 'membership_grace_days', 30 );
+$mrepo_r->update( (int) $mrepo_r->for_farm( $farm_r )->id, [ 'ends_at' => \SouthPoll\Membership\Support\Dates::add_days( \SouthPoll\Membership\Support\Dates::now(), -1 ) ] ); $c->get( ContextProvider::class )->forget();
+$h = $render_section( (int) $owner, 'dashboard' );
+$check( 'R2.4 grace: home banner "ended, please renew" with the visible-until date and a Renew now button', str_contains( $h, 'data-sp-banner="grace"' ) && str_contains( $h, 'stay visible until' ) && str_contains( $h, 'Renew now' ), strlen( $h ) . ' bytes' );
+$h = $render_section( (int) $owner, 'manage-membership' );
+$check( 'R2.4 grace: My Membership badge reads "Ended — renew now"', str_contains( $h, 'Ended — renew now' ) );
+$h = $render_section( (int) $owner, 'help' );
+$check( 'R2.4 grace: Help Center explains the 30-day window', str_contains( $h, 'stay visible for 30 days' ) );
+$settings_r->set( 'membership_grace_days', $saved_grace_r );
+$mrepo_r->update( (int) $mrepo_r->for_farm( $farm_r )->id, [ 'ends_at' => \SouthPoll\Membership\Support\Dates::add_days( \SouthPoll\Membership\Support\Dates::now(), 365 ) ] ); $c->get( ContextProvider::class )->forget();
 $engine_r->set_auto_renew( $mrepo_r->for_farm( $farm_r ), true ); $c->get( ContextProvider::class )->forget();
 $h = $render_section( (int) $owner, 'manage-membership' );
 $check( 'cancel card (auto-renew on): confirm form posting sp_action=cancel', str_contains( $h, 'value="cancel"' ) && str_contains( $h, 'SP.confirm' ) && str_contains( $h, 'stop automatic renewal' ) && ! str_contains( $h, 'There is nothing to cancel' ) );

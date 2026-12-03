@@ -90,3 +90,11 @@ Severity: blocker / high / normal / low / idea. Decision: fix now / next round /
 - 2026-12-02 (evening) — **Released.** Carson pushed files only; ping 0.3.2; headless Chrome on `/classifieds/` and `/members/`: 0
   console errors, cards + map rendered; assets `?ver=0.3.2`; ignored files 404; legacy 301 OK. Member e-mail drafts for Item 4
   in `temp/feedback/2026-12-02-member-emails.md`. Round 2 code complete; R2.4 decision, R2.6 (Kathy), R2.7–R2.9 stay open.
+- 2026-12-03 — **R2.4 approved and built** (0.3.3 / 0.5.3, 30-day grace; see the build log for the touchpoints). Semantics: in
+  grace = stored active, end date passed, end + 30 d not yet reached → public visibility and member rights unchanged, dashboard
+  banner + farm-page alert "ended … renew", day-0 "ended" e-mail with the visible-until date, +7 / +30 prompts as before,
+  expiry (hide, listings paused, digest REMOVE) when the grace ends with no extra e-mail; renewing in grace extends from the
+  old end date (calendar-year alignment kept). Admin sees a separate "grace" status. Tests written; lint + suites pending the
+  Local restart. Next: run the gate, commit, files-only push of the plugin folder before 12-15.
+- 2026-12-03 later: lint + seven suites green (cron 44, farms 100, render 44, admin 166), committed; release pending Carson's plugin-folder push.
+- 2026-12-03 later still: Carson asked for a single on/off switch + duration → `membership_grace_enabled` (default on) + `membership_grace_days` (30); the switch is what gets turned off before the end of 2027. Cron suite +1.

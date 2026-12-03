@@ -14,6 +14,7 @@ namespace SouthPoll\Membership\Frontend\Sections;
 use SouthPoll\Membership\Core\Settings;
 use SouthPoll\Membership\Frontend\View;
 use SouthPoll\Membership\Members\MemberContext;
+use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Memberships\TierRepository;
 use SouthPoll\Membership\Routing\RouteMatch;
 use SouthPoll\Membership\Routing\Urls;
@@ -37,6 +38,7 @@ final class HelpCenter implements Section {
 			'tier_price'       => $tier ? Str::money( (int) $tier->price_cents, (string) $tier->currency ) : '',
 			'listing_days'     => (int) $this->settings->get( 'listing_duration_days', 60 ),
 			'sold_days'        => (int) $this->settings->get( 'listing_sold_visible_days', 14 ),
+			'grace_days'       => StatusEngine::grace_days_for( $this->settings ),
 			'listing_limit'    => $tier && null !== $tier->listing_limit && '' !== (string) $tier->listing_limit ? (int) $tier->listing_limit : (int) $this->settings->get( 'listing_limit_default', 10 ),
 			'renewal_days'     => (int) $this->settings->get( 'listing_renewal_reminder_days', 7 ),
 			'reminder_days'    => $reminder,

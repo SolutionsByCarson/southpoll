@@ -12,12 +12,21 @@ declare( strict_types=1 );
 namespace SouthPoll\Membership\Admin\Tables;
 
 use SouthPoll\Membership\Core\Schema;
+use SouthPoll\Membership\Core\Settings;
 use SouthPoll\Membership\Listings\ListingTypes;
+use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Support\Dates;
 
 final class AdminTables {
 
 	public const MAX = 5000;
+
+	public function __construct( private Settings $settings ) {}
+
+	/** Now minus the grace period: an active row whose end date is after this still counts as visible (R2.4). */
+	private function cutoff( string $now ): string {
+		return StatusEngine::visibility_cutoff( StatusEngine::grace_days_for( $this->settings ), $now );
+	}
 
 	/* ------------------------------------------------------------------ users */
 
@@ -124,9 +133,14 @@ final class AdminTables {
 				$params[] = $now;
 				$params[] = Dates::add_days( $now, 30 );
 				break;
+			case 'grace':
+				$where[]  = "ms.status = 'active' AND ms.ends_at <= %s AND ms.ends_at > %s";
+				$params[] = $now;
+				$params[] = $this->cutoff( $now );
+				break;
 			case 'expired':
 				$where[]  = "(ms.status = 'expired' OR (ms.status = 'active' AND ms.ends_at <= %s))";
-				$params[] = $now;
+				$params[] = $this->cutoff( $now );
 				break;
 			case 'pending':
 			case 'cancelled':
@@ -260,9 +274,14 @@ final class AdminTables {
 				$params[] = $now;
 				$params[] = Dates::add_days( $now, 30 );
 				break;
+			case 'grace':
+				$where[]  = "ms.status = 'active' AND ms.ends_at <= %s AND ms.ends_at > %s";
+				$params[] = $now;
+				$params[] = $this->cutoff( $now );
+				break;
 			case 'expired':
 				$where[]  = "(ms.status = 'expired' OR (ms.status = 'active' AND ms.ends_at <= %s))";
-				$params[] = $now;
+				$params[] = $this->cutoff( $now );
 				break;
 			case 'pending':
 			case 'cancelled':
@@ -369,10 +388,11 @@ final class AdminTables {
 		];
 	}
 
+	/** Stored status with the end date applied: active | grace (end date passed, still visible) | expired | … */
 	private function effective( ?string $status, ?string $ends_at ): string {
 		$status = (string) ( $status ?: 'none' );
 		if ( 'active' === $status && Dates::is_past( $ends_at ) ) {
-			return 'expired';
+			return Dates::is_past( $ends_at, $this->cutoff( Dates::now() ) ) ? 'expired' : 'grace';
 		}
 		return $status;
 	}

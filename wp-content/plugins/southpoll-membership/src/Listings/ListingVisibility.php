@@ -19,6 +19,7 @@ use SouthPoll\Membership\Email\Notifier;
 use SouthPoll\Membership\Farms\FarmRepository;
 use SouthPoll\Membership\Frontend\View;
 use SouthPoll\Membership\Members\MemberContext;
+use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Routing\Urls;
 use SouthPoll\Membership\Support\Dates;
 
@@ -114,7 +115,7 @@ final class ListingVisibility implements Service {
 	private function farm_membership_active( int $farm_id ): bool {
 		global $wpdb;
 		$t = ListingRepository::table_memberships();
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE farm_id = %d AND status = 'active' AND (ends_at IS NULL OR ends_at > %s)", $farm_id, Dates::now() ) ) > 0; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE farm_id = %d AND status = 'active' AND (ends_at IS NULL OR ends_at > %s)", $farm_id, StatusEngine::visibility_cutoff( StatusEngine::grace_days_for( $this->settings ) ) ) ) > 0; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/** Favorites may only point at listings the public can see (drafts / withdrawn / expired ads stay private). */

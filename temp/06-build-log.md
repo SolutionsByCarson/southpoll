@@ -1,6 +1,10 @@
 # Build Log (append-only, newest first)
 
 ## 2026-12-03 — Session 16: member photos deleted by the files pushes; Kathy how-to; R2.4 grace window approved
+- **Grace window = one switch + one number** (Carson, later on 12-03): new `membership_grace_enabled` toggle (default on, "planned to be switched off before the end of 2027") next to `membership_grace_days` (default 30, min 1). `StatusEngine::grace_days_for( Settings )` is the single reader (0 when off); DirectoryQuery, ListingQuery, ListingVisibility, AdminStats, AdminTables, ContextProvider, HelpCenter all go through it; Migrator 0.5.3 now also stores the switch = on. Cron suite +1 check (switch off with 30 days = expiry on the end date); seven suites re-run green: 34 / 44 / 53 / 45 / 100 / 125 / 166. Settings → Memberships shows both fields.
+- **0.3.3 gate green** after the Local restart: lint OK; auth 34, render 44 (+3), payments 53, cron 44 (+9), farms 100 (+2), listings 125, admin 166 (+5), 0 failed. Committed.
+- **Missing photos, exact list** (`temp/reports/media-check-20261203-215630.csv`, 678 URLs checked over HTTPS): 56 attachments / 402 files, all uploaded to production 2026-11-19 14:48 → 2026-11-25 19:54 UTC, none on Local — farms 31, 47, 124, 139, 191, 217, 271, 286, 371, 515, 734, 918 (logos, banners, galleries, listing photos) + 5 feedback screenshots (11-20). December uploads are invisible to the check (not in the 12-02 DB pull); the live scan found at least one (farm 47 listing in `uploads/2026/12`). **Risk:** the last November uploads (19:12–19:54 UTC on 11-25) are only in a backup point taken after 19:54 and before the ~20:00 push; an earlier daily point loses them. Plan + agent prompt updated with the list and the caveat. (farm 1021 in the CSV is a suite artefact.)
+- Ops agent prompt for the photo restoration written: `temp/14-image-restore-agent-prompt.md` (support-chat additive folder restore from the two backup points, SFTP skip-existing fallback, spot-check, report ending "images restored").
 
 - Carson: some images broke after the 0.3.2 push. Read-only scan of the live site (REST first images + the three rendered pages,
   38 unique upload URLs): 5 × 404. Four are member uploads made after launch (`uploads/2026/11/farm-191-listing-…`,
@@ -15,8 +19,27 @@
 - Kathy how-to e-mail (listing on a member's behalf = Import / Export → Listings one-row CSV, then SouthPoll → Listings → Edit →
   photos → Publish): `temp/feedback/2026-12-03-kathy-create-listing-email.md`. Talking points for Carson's call:
   `temp/feedback/2026-12-03-kathy-talking-points.md`.
-- Carson approved the **R2.4 30-day grace window** (and the cleanups). Build starts as 0.3.3; the Jan digest frequency
-  question stays with Kathy.
+- Carson approved the **R2.4 30-day grace window** (and the cleanups). Built as **0.3.3 / schema 0.5.3** (Local MySQL was down,
+  so lint + suites run as soon as the site is started again):
+  - `StatusEngine`: `effective_status()` treats an active row past its end date as active while `in_grace()`; new
+    `grace_days()`, `in_grace()`, `grace_ends_at()`, static `visibility_cutoff()` (now − grace) used by `DirectoryQuery`,
+    `ListingQuery`, `ListingVisibility::farm_membership_active()`, `AdminStatsController` (new `memberships_grace` count)
+    and `AdminTables` (new constructor with Settings; `grace` filter on farms + memberships, `effective()` returns `grace`,
+    `expired` filter excludes grace rows). `MemberContext` mirrors it (`in_grace()`, `grace_ends_at()`, ctor arg 8).
+  - `MembershipCron`: at the end date a membership in grace gets the day-0 "ended" e-mail (new `grace_until` copy in
+    `MembershipExpiredEmail`: "stays visible until …") + admin notice once (`after_0`), stays active (`stats.lapsed`);
+    `expire()` runs when the grace ends, with no second day-0 mail; +7 / +30 prompts use `MembershipRepository::lapsed_rows()`
+    (expired OR active-past-end). Registry digest unchanged → REMOVE lands when the grace ends.
+  - Member UI: `MembershipPresenter` `in_grace` / `grace_until`, badge "Ended — renew now"; new grace branch in
+    `membership-banner.php` (`data-sp-banner="grace"`); owner alert on the farm page; Help Center answer names the window.
+  - Settings: `membership_grace_days` default 30, help text rewritten; data step **0.5.3** `enable_grace_window()` sets the
+    stored 0 to 30 once (keeps any non-zero value). Admin: Memberships filter "Ended — in grace period", `grace` badge in
+    `sp-admin.js` (balance check OK).
+  - Suites: cron §10 (8 checks: lapsed stats, mail copy, context, directory SQL, idempotence, +7 in grace, expiry +
+    digest event at grace end, grace 0 regression; §1–§9 now pin grace to 0 and restore on shutdown), farms §13 (+2),
+    render (+3: banner, badge, help), admin §6 (+5: grace filter, not expired, drawer payload, stats, grace 0).
+- `.claude/skills/wpe-rollout/SKILL.md` step B2 now says: tick only the changed folders, never `wp-content/uploads`.
+  `temp/13-image-restore-plan.md` = the restoration gameplan (partial backup ZIPs → SFTP add, or support partial restore).
 
 ## 2026-12-02 (evening) — Session 15b: 0.3.2 / 0.5.2 pushed to production and verified; member e-mail drafts
 

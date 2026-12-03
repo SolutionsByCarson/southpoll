@@ -59,7 +59,7 @@
 	SP.badge = function (status) {
 		const map = {
 			active: 'success', public: 'success', live: 'success', available: 'success', succeeded: 'success', approved: 'success', verified: 'success',
-			expiring: 'warning', pending: 'warning', coming_soon: 'warning', received: 'warning',
+			expiring: 'warning', grace: 'warning', pending: 'warning', coming_soon: 'warning', received: 'warning',
 			draft: 'muted', none: 'muted', inactive: 'muted', refunded: 'muted', sold: 'muted',
 			expired: 'danger', cancelled: 'danger', suspended: 'danger', failed: 'danger', rejected: 'danger', hidden: 'danger'
 		};

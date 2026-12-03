@@ -342,6 +342,23 @@ $row = null; foreach ( $d['items'] ?? [] as $it ) { if ( (int) $it['id'] === $fa
 $check( 'memberships table row', 200 === $s && $row && 'active' === $row['status'] && true === $row['auto_renew'] && $row['owner_email'] === $owner_u->user_email );
 [ $s, $d ] = $rest( 'GET', 'admin/memberships', [ 'auto_renew' => '0', 'q' => $farm->name ] );
 $check( 'auto_renew=0 filter excludes it', 200 === $s && ! in_array( $farm_id, array_column( $d['items'], 'id' ), true ) );
+// R2.4 grace window: end date 2 days ago with grace 30 → status "grace" in the table (own filter, not "expired"), drawer carries grace_until, stats count it.
+$saved_grace_a = (int) $settings->get( 'membership_grace_days', 0 ); $settings->set( 'membership_grace_days', 30 );
+$ends_before_grace = (string) $mrepo->for_farm( $farm_id )->ends_at;
+$mrepo->update( (int) $mrepo->for_farm( $farm_id )->id, [ 'ends_at' => Dates::add_days( Dates::now(), -2 ) ] );
+[ $s, $d ] = $rest( 'GET', 'admin/memberships', [ 'q' => $farm->name, 'status' => 'grace' ] );
+$check( 'R2.4 grace filter lists the farm with status "grace"', 200 === $s && in_array( $farm_id, array_column( $d['items'], 'id' ), true ) && 'grace' === ( array_values( array_filter( $d['items'], fn( $r ) => (int) $r['id'] === $farm_id ) )[0]['status'] ?? '' ) );
+[ $s, $d ] = $rest( 'GET', 'admin/memberships', [ 'q' => $farm->name, 'status' => 'expired' ] );
+$check( 'R2.4 grace row is not listed as expired', 200 === $s && ! in_array( $farm_id, array_column( $d['items'], 'id' ), true ) );
+[ $s, $d ] = $rest( 'GET', 'admin/memberships/' . $farm_id );
+$check( 'R2.4 drawer payload: in_grace + grace_until, effective status active', 200 === $s && ! empty( $d['membership']['in_grace'] ) && '' !== $d['membership']['grace_until'] && 'active' === $d['membership']['status'] );
+[ $s, $d ] = $rest( 'GET', 'admin/stats' );
+$check( 'R2.4 stats: memberships_grace counts it, farms_public still includes it', 200 === $s && ( $d['counts']['memberships_grace'] ?? 0 ) >= 1 );
+$settings->set( 'membership_grace_days', 0 );
+[ $s, $d ] = $rest( 'GET', 'admin/memberships', [ 'q' => $farm->name, 'status' => 'expired' ] );
+$check( 'R2.4 grace 0: the same row lists as expired', 200 === $s && in_array( $farm_id, array_column( $d['items'], 'id' ), true ) );
+$settings->set( 'membership_grace_days', $saved_grace_a );
+$mrepo->update( (int) $mrepo->for_farm( $farm_id )->id, [ 'ends_at' => $ends_before_grace ] );
 [ $s, $d ] = $rest( 'GET', 'admin/memberships/' . $farm_id );
 $check( 'membership drawer html + tier price', 200 === $s && str_contains( $d['html'], 'data-sp-action="extend"' ) && str_contains( $d['html'], 'data-sp-action="cancel"' ) && is_numeric( $d['membership']['tier_price'] ) );
 $before = (string) $mrepo->for_farm( $farm_id )->ends_at;

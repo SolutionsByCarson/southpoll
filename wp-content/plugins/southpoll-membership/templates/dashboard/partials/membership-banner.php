@@ -19,6 +19,14 @@ $sp_state = (string) $membership['state'];
 		</div>
 		<a class="sp-btn sp-btn--secondary" href="<?php echo esc_url( $membership['manage_url'] ); ?>"><?php esc_html_e( 'Become a member', 'southpoll-membership' ); ?></a>
 	</div>
+<?php elseif ( 'active' === $sp_state && ! empty( $membership['in_grace'] ) ) : ?>
+	<div class="sp-banner sp-banner--membership" data-sp-banner="grace">
+		<div>
+			<strong><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'Your membership ended on %s. Please renew.', 'southpoll-membership' ), (string) $membership['ends_display'] ) ); ?></strong>
+			<div><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'Your farm page and listings stay visible until %s, then they leave the directory until you renew. Renewing adds the new year to the end of your last term, so you lose nothing.', 'southpoll-membership' ), (string) $membership['grace_until'] ) ); ?></div>
+		</div>
+		<?php if ( $context->is_owner() ) : ?><a class="sp-btn sp-btn--secondary" href="<?php echo esc_url( $membership['manage_url'] ); ?>"><?php esc_html_e( 'Renew now', 'southpoll-membership' ); ?></a><?php endif; ?>
+	</div>
 <?php elseif ( 'active' === $sp_state && $membership['countdown'] ) : ?>
 	<div class="sp-banner sp-banner--membership">
 		<div>

@@ -29,6 +29,10 @@ $queue  = $c->get( SouthPoll\Membership\Engagement\AlertDispatcher::class );
 $settings_svc = $c->get( SouthPoll\Membership\Core\Settings::class );
 $saved_window = (string) $settings_svc->get( 'email_window_start', '' );
 $settings_svc->set( 'email_window_start', '' ); // send immediately: the checks below read what the mailer sends right after a run
+$saved_grace    = (int) $settings_svc->get( 'membership_grace_days', 0 );
+$saved_grace_on = (bool) $settings_svc->get( 'membership_grace_enabled', true );
+$settings_svc->set( 'membership_grace_days', 0 ); // §1–§9 describe the no-grace behaviour; §10 turns the R2.4 grace window on
+$settings_svc->set( 'membership_grace_enabled', true );
 $wpdb->delete( $wpdb->prefix . 'sp_notification_queue', [ 'email_key' => 'message', 'user_id' => $owner_id ] ); // stale notices from an aborted run
 // Park everything else that is waiting in the queue (the site's own cron may have queued notices for other farms) so the drains below only send this farm's mail.
 // Their original send_after is restored afterwards (Local holds production's re-queued reminders since 2026-12-02; they must stay a day out).
@@ -46,7 +50,7 @@ $others = $wpdb->get_results( $wpdb->prepare( "SELECT id, status, ends_at, remin
 foreach ( $others as $o ) { $wpdb->update( $wpdb->prefix . 'sp_memberships', [ 'status' => 'none' ], [ 'id' => $o->id ] ); }
 $restore_others = function () use ( $wpdb, $others ) { foreach ( $others as $o ) { $wpdb->update( $wpdb->prefix . 'sp_memberships', [ 'status' => $o->status, 'ends_at' => $o->ends_at, 'reminders_sent' => $o->reminders_sent ], [ 'id' => $o->id ] ); } };
 // A fatal mid-run must not leave 1,000 production memberships parked as "none" (happened 2026-12-02): restore on shutdown too (idempotent).
-register_shutdown_function( function () use ( $restore_others, $unpark ) { $restore_others(); $unpark(); } );
+register_shutdown_function( function () use ( $restore_others, $unpark, $settings_svc, $saved_grace, $saved_grace_on, $saved_window ) { $restore_others(); $unpark(); $settings_svc->set( 'membership_grace_days', $saved_grace ); $settings_svc->set( 'membership_grace_enabled', $saved_grace_on ); $settings_svc->set( 'email_window_start', $saved_window ); } );
 
 $engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8, 'auto_renew' => false ] );
 $m = $mrepo->for_farm( $farm_id );
@@ -201,6 +205,40 @@ $check( 'S9 digest slot math: daily → Tuesday 09:00 runs Wednesday 08:00, Tues
 $settings_svc->set( 'registry_digest_days', $saved_days );
 $check( 'S9 defaults: daily at 08:00, quiet days skipped', 'mon,tue,wed,thu,fri,sat,sun' === \SouthPoll\Membership\Core\Settings::defaults()['registry_digest_days'] && false === \SouthPoll\Membership\Core\Settings::defaults()['registry_digest_send_empty'] && '08:00' === \SouthPoll\Membership\Core\Settings::defaults()['registry_digest_time'] );
 $settings_svc->set( 'registry_digest_emails', $saved_digest ); $settings_svc->set( 'registry_digest_enabled', (bool) $saved_enabled ); update_option( SouthPoll\Membership\Memberships\RegistryDigest::OPTION_LAST, $saved_last, false );
+echo "\n== 10. R2.4 grace window: term ends → still visible 30 days, 'ended' e-mail once, expiry when the grace ends ==\n";
+$settings_svc->set( 'membership_grace_days', 30 );
+$engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8, 'auto_renew' => false ] );
+$m = $mrepo->for_farm( $farm_id );
+$mrepo->update( (int) $m->id, [ 'ends_at' => Dates::add_days( $now, -1 ), 'reminders_sent' => [] ] ); $sent = []; $lapsed = 0; $ended_mail = null;
+add_filter( 'sp/email/before_send', function ( $msg ) use ( &$ended_mail ) { if ( $msg instanceof SouthPoll\Membership\Email\Message && 'membership.expired' === $msg->key() ) { $ended_mail = $msg; } return $msg; }, 5 );
+$s  = $run( $now );
+$mm = $mrepo->for_farm( $farm_id );
+$check( 'grace: day-0 "ended" e-mail + admin notice, status stays active, no lapsed action', 1 === $s['lapsed'] && 0 === $s['expired'] && 'active' === $mm->status && 0 === $lapsed && in_array( 'membership.expired(+0d)', $sent, true ) && in_array( 'admin.expired', $sent, true ), json_encode( $s ) . ' ' . implode( ',', $sent ) );
+$check( 'grace: engine says active + in_grace, grace ends 30 days after the end date', $engine->is_active( $mm ) && $engine->in_grace( $mm ) && Dates::add_days( (string) $mm->ends_at, 30 ) === $engine->grace_ends_at( $mm ) && 'expired' !== $engine->effective_status( $mm ) );
+$check( 'grace: e-mail says the page stays visible until the grace end', $ended_mail && str_contains( $ended_mail->body(), 'stay visible until' ) && str_contains( $ended_mail->body(), Dates::display( $engine->grace_ends_at( $mm ) ) ) && str_contains( $ended_mail->subject(), 'has ended' ), $ended_mail ? $ended_mail->subject() : 'no mail' );
+$ctx_grace = $c->get( SouthPoll\Membership\Members\ContextProvider::class ); $ctx_grace->forget(); $cg = $ctx_grace->for_user( $owner_id );
+$check( 'grace: member context active + in_grace, keeps farm pages and listing rights', 'active' === $cg->membership_status() && $cg->in_grace() && $cg->can( 'view_farm_pages' ) && $cg->can( 'publish_listing' ) && $engine->grace_ends_at( $mm ) === $cg->grace_ends_at() );
+$dq = $c->get( SouthPoll\Membership\Farms\DirectoryQuery::class );
+$in_dir = fn() => in_array( $farm_id, array_map( fn( $f ) => (int) $f->id, $dq->run( [ 'q' => $farm_name, 'per_page' => 'all' ] )['items'] ), true );
+$check( 'grace: farm still in the directory query', $in_dir() );
+$sent = []; $s = $run( $now );
+$check( 'grace: second run sends nothing, still active', empty( $sent ) && 0 === $s['lapsed'] && 0 === $s['expired'] && 'active' === $mrepo->for_farm( $farm_id )->status, implode( ',', $sent ) );
+$mrepo->update( (int) $mm->id, [ 'ends_at' => Dates::add_days( $now, -8 ) ] ); $sent = []; $run( $now );
+$check( 'grace: +7 prompt goes out while still visible', [ 'membership.expired(+7d)' ] === $sent && 'active' === $mrepo->for_farm( $farm_id )->status && $in_dir(), implode( ',', $sent ) );
+$ev_before = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sp_events WHERE event = 'membership.expired' AND object_id = %d", (int) $mm->id ) );
+$mrepo->update( (int) $mm->id, [ 'ends_at' => Dates::add_days( $now, -31 ) ] ); $sent = []; $s = $run( $now );
+$ev_after = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sp_events WHERE event = 'membership.expired' AND object_id = %d", (int) $mm->id ) );
+$check( 'grace over: expired + lapsed action + digest event, only the +30 prompt (no second day-0 mail)', 1 === $s['expired'] && 'expired' === $mrepo->for_farm( $farm_id )->status && 1 === $lapsed && $ev_after === $ev_before + 1 && [ 'membership.expired(+30d)' ] === $sent && ! $in_dir(), json_encode( $s ) . ' ' . implode( ',', $sent ) );
+$settings_svc->set( 'membership_grace_days', 30 ); $settings_svc->set( 'membership_grace_enabled', false ); // the master switch (Carson: off before the end of 2027)
+$engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8 ] );
+$mrepo->update( (int) $mm->id, [ 'ends_at' => Dates::add_days( $now, -1 ), 'reminders_sent' => [] ] ); $sent = []; $s = $run( $now );
+$check( 'grace switch off (days still 30): no grace — expiry on the end date, engine reports 0 days', 1 === $s['expired'] && 0 === $s['lapsed'] && 'expired' === $mrepo->for_farm( $farm_id )->status && 0 === $engine->grace_days() && ! $engine->in_grace( $mrepo->for_farm( $farm_id ) ), json_encode( $s ) );
+$settings_svc->set( 'membership_grace_enabled', true ); $settings_svc->set( 'membership_grace_days', 0 );
+$engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8 ] );
+$mrepo->update( (int) $mm->id, [ 'ends_at' => Dates::add_days( $now, -1 ), 'reminders_sent' => [] ] ); $sent = []; $s = $run( $now );
+$check( 'grace 0: expiry on the end date as before (§6 semantics)', 1 === $s['expired'] && 0 === $s['lapsed'] && 'expired' === $mrepo->for_farm( $farm_id )->status && in_array( 'membership.expired(+0d)', $sent, true ), json_encode( $s ) );
+$settings_svc->set( 'membership_grace_days', $saved_grace ); $settings_svc->set( 'membership_grace_enabled', $saved_grace_on );
+
 $engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8 ] ); // leave the farm active for the later suites
 
 $restore_others();

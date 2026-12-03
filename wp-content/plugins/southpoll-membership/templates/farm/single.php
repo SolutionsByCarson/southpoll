@@ -54,7 +54,11 @@ $sp_light_label = $card['active_listings'] > 0
 			<?php if ( $is_mine ) : ?> <a href="<?php echo esc_url( $urls->dashboard( 'manage-membership' ) ); ?>"><?php esc_html_e( 'Manage membership', 'southpoll-membership' ); ?></a><?php endif; ?>
 		</div>
 	<?php elseif ( $is_mine ) : ?>
-		<div class="sp-alert sp-alert--info"><?php esc_html_e( 'This is how visitors see your farm page.', 'southpoll-membership' ); ?> <a href="<?php echo esc_url( $urls->my_farm() ); ?>"><?php esc_html_e( 'Edit it on My Farm', 'southpoll-membership' ); ?></a></div>
+		<?php if ( $context->in_grace() ) : ?>
+			<div class="sp-alert sp-alert--warning"><strong><?php esc_html_e( 'Your membership has ended.', 'southpoll-membership' ); ?></strong> <?php echo esc_html( sprintf( /* translators: %s: date */ __( 'This page and your listings stay visible until %s, then they leave the directory until you renew.', 'southpoll-membership' ), \SouthPoll\Membership\Support\Dates::display( $context->grace_ends_at() ) ) ); ?> <a href="<?php echo esc_url( $urls->dashboard( 'manage-membership' ) ); ?>"><?php esc_html_e( 'Renew now', 'southpoll-membership' ); ?></a></div>
+		<?php else : ?>
+			<div class="sp-alert sp-alert--info"><?php esc_html_e( 'This is how visitors see your farm page.', 'southpoll-membership' ); ?> <a href="<?php echo esc_url( $urls->my_farm() ); ?>"><?php esc_html_e( 'Edit it on My Farm', 'southpoll-membership' ); ?></a></div>
+		<?php endif; ?>
 	<?php endif; ?>
 
 	<div class="sp-farm__banner<?php echo $card['banner'] ? '' : ' sp-farm__banner--empty'; ?>"<?php echo $card['banner'] ? ' style="background-image:url(' . esc_url( $card['banner'] ) . ')"' : ''; ?> role="img" aria-label="<?php echo esc_attr( $card['banner'] ? sprintf( /* translators: %s: farm */ __( '%s banner', 'southpoll-membership' ), $farm->name ) : '' ); ?>"></div>

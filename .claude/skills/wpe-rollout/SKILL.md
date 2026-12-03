@@ -20,8 +20,11 @@ Production holds the real data since 2026-11-19. **Code goes up as files; the da
 
 ## B. Push (Carson)
 1. WP Engine portal → Production → Backup points → create a manual backup named for the release.
-2. Local → site → Connect → **Push to WP Engine** → Production → **files only** (uncheck the database). Include uploads only if
-   image sizes were regenerated on Local; normally not needed.
+2. Local → site → Connect → **Push to WP Engine** → Production → **files only** (uncheck the database). In the file list tick
+   **only the folders the release changed**: `wp-content/plugins/southpoll-membership`, plus `wp-content/themes/pro-child` or
+   `wp-content/mu-plugins` when the build log says so. **Never include `wp-content/uploads`**: member photos exist only on
+   production and a push mirrors Local, so it deletes them (happened 2026-11-25 and 2026-12-02; `.wpe-push-ignore` now
+   excludes the folder as a safety net). If the preview lists any deletion under `wp-content/uploads`, cancel.
 3. WP Engine → Caching → clear all caches. If routes were added: wp-admin → Settings → Permalinks → Save.
 4. Apply any settings Claude listed (SouthPoll → Settings / Integrations). Tell Claude "pushed".
 

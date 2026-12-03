@@ -45,11 +45,11 @@ final class MembershipCron implements Service {
 	}
 
 	/**
-	 * @return array{expired:int, reminders:int, recurring_notices:int, post_expiry:int}
+	 * @return array{expired:int, lapsed:int, reminders:int, recurring_notices:int, post_expiry:int}
 	 */
 	public function run( ?string $now = null ): array {
 		$now   = is_string( $now ) && '' !== $now ? $now : Dates::now();
-		$stats = [ 'expired' => 0, 'reminders' => 0, 'recurring_notices' => 0, 'post_expiry' => 0 ];
+		$stats = [ 'expired' => 0, 'lapsed' => 0, 'reminders' => 0, 'recurring_notices' => 0, 'post_expiry' => 0 ];
 
 		// 1. Expire.
 		foreach ( $this->memberships->due_to_expire( $now ) as $m ) {
@@ -59,22 +59,36 @@ final class MembershipCron implements Service {
 			if ( (int) $m->auto_renew && Dates::days_until( (string) $m->ends_at, $now ) > -self::AUTO_RENEW_GRACE_DAYS ) {
 				continue;
 			}
-			$farm = $this->farms->find( (int) $m->farm_id );
-			$this->engine->expire( $m, 'term ended' );
+			$farm     = $this->farms->find( (int) $m->farm_id );
+			$in_grace = $this->engine->in_grace( $m, $now );
+			$notified = in_array( 'after_0', $this->memberships->reminders_sent( $m ), true );
+			if ( ! $in_grace ) {
+				// Grace over (or none configured): the membership really expires — farm hidden, listings paused, REMOVE in the
+				// registry digest. The day-0 e-mails went out when the term ended; send them now only if that never happened.
+				$this->engine->expire( $m, 'term ended' );
+				$stats['expired']++;
+			} elseif ( $notified ) {
+				continue; // already told on the day the term ended; the +7 / +30 prompts below take it from here
+			} else {
+				$stats['lapsed']++;
+			}
+			if ( $notified ) {
+				continue;
+			}
 			$this->memberships->mark_reminder( $this->memberships->find( (int) $m->id ), 'after_0' );
 			if ( $farm ) {
-				$this->notifier->farm_membership_contacts( $farm, ( new MembershipExpiredEmail() )->with( [ 'farm_name' => $farm->name, 'ends_at' => $m->ends_at, 'days_after' => 0, 'renew_url' => $this->urls->dashboard( 'manage-membership' ) ] ) );
+				$grace_until = $in_grace ? $this->engine->grace_ends_at( $m ) : null;
+				$this->notifier->farm_membership_contacts( $farm, ( new MembershipExpiredEmail() )->with( [ 'farm_name' => $farm->name, 'ends_at' => $m->ends_at, 'days_after' => 0, 'grace_until' => $grace_until, 'renew_url' => $this->urls->dashboard( 'manage-membership' ) ] ) );
 				$owner = get_userdata( (int) $farm->owner_user_id );
 				$this->notifier->admin( ( new AdminNoticeEmail() )->with( [
 					'type'      => 'expired',
 					'farm_name' => $farm->name,
-					'summary'   => sprintf( 'The SPGCA membership for %s expired on %s%s.', $farm->name, Dates::display( $m->ends_at ), (int) $m->auto_renew ? ' (auto-renew was on but no payment arrived)' : '' ),
-					'rows'      => array_filter( [ 'Farm' => $farm->name, 'Owner' => $owner ? $owner->display_name . ' &lt;' . esc_html( $owner->user_email ) . '&gt;' : '', 'Breeder #' => (string) $farm->breeder_number, 'Ended' => Dates::display( $m->ends_at ) ] ),
+					'summary'   => sprintf( 'The SPGCA membership for %s %s on %s%s%s.', $farm->name, $in_grace ? 'ended' : 'expired', Dates::display( $m->ends_at ), (int) $m->auto_renew ? ' (auto-renew was on but no payment arrived)' : '', $grace_until ? '; the farm page and listings stay visible until ' . Dates::display( $grace_until ) . ' unless it renews' : '' ),
+					'rows'      => array_filter( [ 'Farm' => $farm->name, 'Owner' => $owner ? $owner->display_name . ' &lt;' . esc_html( $owner->user_email ) . '&gt;' : '', 'Breeder #' => (string) $farm->breeder_number, 'Ended' => Dates::display( $m->ends_at ), 'Visible until' => $grace_until ? Dates::display( $grace_until ) : '' ] ),
 					'cta_label' => 'Open memberships',
 					'cta_url'   => admin_url( 'admin.php?page=southpoll-memberships' ),
 				] ) );
 			}
-			$stats['expired']++;
 		}
 
 		// 2. Before-expiry reminders.
@@ -117,7 +131,7 @@ final class MembershipCron implements Service {
 		$after = array_values( array_unique( array_map( 'intval', (array) $this->settings->get( 'membership_post_expiry_reminder_days', [ 7, 30 ] ) ) ) );
 		sort( $after );
 		$max_after = ( $after[ count( $after ) - 1 ] ?? 30 ) + 7;
-		foreach ( $this->memberships->expired_rows() as $m ) {
+		foreach ( $this->memberships->lapsed_rows( $now ) as $m ) { // stored expired, or active with the end date passed (grace period)
 			if ( empty( $m->ends_at ) ) {
 				continue;
 			}
@@ -132,7 +146,7 @@ final class MembershipCron implements Service {
 			}
 			foreach ( $after as $t ) {
 				if ( $since >= $t && ! in_array( 'after_' . $t, $sent, true ) ) {
-					$this->notifier->farm_membership_contacts( $farm, ( new MembershipExpiredEmail() )->with( [ 'farm_name' => $farm->name, 'ends_at' => $m->ends_at, 'days_after' => $t, 'renew_url' => $this->urls->dashboard( 'manage-membership' ) ] ) );
+					$this->notifier->farm_membership_contacts( $farm, ( new MembershipExpiredEmail() )->with( [ 'farm_name' => $farm->name, 'ends_at' => $m->ends_at, 'days_after' => $t, 'grace_until' => $this->engine->in_grace( $m, $now ) ? $this->engine->grace_ends_at( $m ) : null, 'renew_url' => $this->urls->dashboard( 'manage-membership' ) ] ) );
 					$this->memberships->mark_reminder( $this->memberships->find( (int) $m->id ), 'after_' . $t );
 					$sent[] = 'after_' . $t;
 					$stats['post_expiry']++;

@@ -13,6 +13,7 @@ namespace SouthPoll\Membership\Listings;
 
 use SouthPoll\Membership\Core\Schema;
 use SouthPoll\Membership\Core\Settings;
+use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Support\Dates;
 
 final class ListingQuery {
@@ -268,7 +269,7 @@ final class ListingQuery {
 			"(mexp.meta_value IS NULL OR mexp.meta_value = '' OR mexp.meta_value > %s)",
 			"(ms.meta_value IS NULL OR ms.meta_value NOT IN ('sold','inactive') OR (ms.meta_value = 'sold' AND msold.meta_value >= %s))",
 		];
-		$params    = [ ListingTypes::POST_TYPE, $now, $now, Dates::add_days( $now, -$sold_days ) ];
+		$params    = [ ListingTypes::POST_TYPE, StatusEngine::visibility_cutoff( StatusEngine::grace_days_for( $this->settings ), $now ), $now, Dates::add_days( $now, -$sold_days ) ]; // R2.4: the farm's membership may be in its grace period
 		if ( '' !== $a['q'] ) {
 			$like   = '%' . $wpdb->esc_like( $a['q'] ) . '%';
 			$sql[]  = '(p.post_title LIKE %s OR p.post_excerpt LIKE %s OR p.post_content LIKE %s OR f.name LIKE %s OR f.owner_name LIKE %s)';

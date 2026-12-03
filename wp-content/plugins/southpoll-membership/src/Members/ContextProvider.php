@@ -13,6 +13,7 @@ namespace SouthPoll\Membership\Members;
 
 use SouthPoll\Membership\Core\Schema;
 use SouthPoll\Membership\Core\Settings;
+use SouthPoll\Membership\Memberships\StatusEngine;
 
 final class ContextProvider {
 
@@ -30,8 +31,9 @@ final class ContextProvider {
 			return $this->cache[ $user_id ];
 		}
 		$window = (int) $this->settings->get( 'membership_expiring_window_days', 30 );
+		$grace  = StatusEngine::grace_days_for( $this->settings );
 		if ( $user_id <= 0 ) {
-			return $this->cache[ $user_id ] = new MemberContext( 0, null, null, null, null, $window );
+			return $this->cache[ $user_id ] = new MemberContext( 0, null, null, null, null, $window, '', $grace );
 		}
 
 		global $wpdb;
@@ -55,7 +57,7 @@ final class ContextProvider {
 		}
 		// phpcs:enable
 
-		return $this->cache[ $user_id ] = new MemberContext( $user_id, $member ?: null, $farm_user ?: null, $farm ?: null, $membership ?: null, $window );
+		return $this->cache[ $user_id ] = new MemberContext( $user_id, $member ?: null, $farm_user ?: null, $farm ?: null, $membership ?: null, $window, '', $grace );
 	}
 
 	/**

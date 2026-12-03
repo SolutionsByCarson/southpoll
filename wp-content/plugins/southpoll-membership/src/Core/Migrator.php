@@ -113,7 +113,30 @@ final class Migrator {
 				$this->repair_chained_phantoms();
 				$this->requeue_dead_mail();
 			},
+			'0.5.3' => function (): void {
+				$this->enable_grace_window();
+			},
 		];
+	}
+
+	/**
+	 * R2.4 (decision 2026-12-03): memberships stay visible 30 days past their end date. The setting existed as "reserved"
+	 * with 0 stored on production, so the new default alone would not take effect; set it once, keep any non-zero value.
+	 */
+	public function enable_grace_window(): int {
+		$stored = (array) get_option( Settings::OPTION, [] );
+		if ( (int) ( $stored['membership_grace_days'] ?? 0 ) > 0 && array_key_exists( 'membership_grace_enabled', $stored ) ) {
+			return 0;
+		}
+		if ( (int) ( $stored['membership_grace_days'] ?? 0 ) <= 0 ) {
+			$stored['membership_grace_days'] = 30;
+		}
+		if ( ! array_key_exists( 'membership_grace_enabled', $stored ) ) {
+			$stored['membership_grace_enabled'] = true; // the switch Carson turns off before the end of 2027
+		}
+		update_option( Settings::OPTION, $stored, true );
+		$this->logger->info( 'Grace window enabled: membership_grace_enabled = on, membership_grace_days = ' . (int) $stored['membership_grace_days'] . ' (0.5.3).' );
+		return 1;
 	}
 
 	/**

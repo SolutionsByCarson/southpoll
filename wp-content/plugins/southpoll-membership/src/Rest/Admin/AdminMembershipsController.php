@@ -131,6 +131,8 @@ final class AdminMembershipsController extends BaseController {
 			'farm'       => [ 'id' => $farm_id, 'name' => (string) $farm->name, 'url' => $this->urls->farm( (string) $farm->slug ), 'admin_url' => admin_url( 'admin.php?page=southpoll-farms&farm=' . $farm_id ), 'owner' => (string) $farm->owner_name, 'owner_email' => $owner ? $owner->user_email : '', 'breeder_number' => (string) $farm->breeder_number ],
 			'membership' => [
 				'status'       => $this->engine->effective_status( $m ),
+				'in_grace'     => $this->engine->in_grace( $m ),
+				'grace_until'  => $this->engine->in_grace( $m ) ? Dates::display( $this->engine->grace_ends_at( $m ) ) : '',
 				'stored'       => (string) $m->status,
 				'starts_at'    => $m->starts_at ? Dates::display( (string) $m->starts_at ) : '',
 				'ends_at'      => $m->ends_at ? Dates::display( (string) $m->ends_at ) : '',

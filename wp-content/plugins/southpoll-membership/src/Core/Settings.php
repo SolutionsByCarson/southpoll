@@ -44,7 +44,8 @@ final class Settings {
 			'membership_countdown_days'              => 7,
 			'membership_reminder_days'               => [ 30, 7, 1 ],
 			'membership_post_expiry_reminder_days'   => [ 7, 30 ],
-			'membership_grace_days'                  => 0,
+			'membership_grace_enabled'               => true, // R2.4 master switch; Carson: on by default, to be switched off before the end of 2027
+			'membership_grace_days'                  => 30, // R2.4 (Carson + Kathy, 2026-12-03): farms stay visible 30 days past the end date
 			'membership_offline_claims_enabled'      => true,
 
 			// Accounts.

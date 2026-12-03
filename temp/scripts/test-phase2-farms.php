@@ -395,6 +395,16 @@ $check( 'hidden farm page shows not-active to guests', str_contains( $render_far
 $engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => $admin ] );
 $check( 'activate → sp/farm/shown + back in the directory', ! empty( $shown ) && $farm_id === $shown[0][0] && in_array( $farm_id, $ids( $run( [ 'q' => 'phase two' ] ) ), true ) );
 
+// R2.4 grace window: an active row whose end date passed inside the grace period is still public; with grace 0 it is not.
+$saved_grace_f = (int) $settings->get( 'membership_grace_days', 0 );
+$settings->set( 'membership_grace_days', 30 );
+$mrepo->update( (int) $mrepo->for_farm( $farm_id )->id, [ 'ends_at' => Dates::add_days( Dates::now(), -5 ) ] );
+$check( 'R2.4 grace: end date 5 days ago, grace 30 → still in the directory and public to guests', in_array( $farm_id, $ids( $run( [ 'q' => 'phase two' ] ) ), true ) && ! str_contains( $render_farm( 0, $slug ), 'not active' ) );
+$settings->set( 'membership_grace_days', 0 );
+$check( 'R2.4 grace 0: the same row is hidden from the directory', ! in_array( $farm_id, $ids( $run( [ 'q' => 'phase two' ] ) ), true ) );
+$settings->set( 'membership_grace_days', $saved_grace_f );
+$mrepo->update( (int) $mrepo->for_farm( $farm_id )->id, [ 'ends_at' => Dates::add_days( Dates::now(), 365 ) ] );
+
 // Tidy: listing stats back to 0, other farm membership back to active, owner membership left active for a year so the
 // farm can be browsed on Local (test-phase1-render.php resets it to "none" when it runs; re-run this suite to re-activate).
 if ( class_exists( \SouthPoll\Membership\Listings\ListingService::class ) ) {

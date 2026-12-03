@@ -13,6 +13,7 @@ namespace SouthPoll\Membership\Farms;
 
 use SouthPoll\Membership\Core\Schema;
 use SouthPoll\Membership\Core\Settings;
+use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Support\Dates;
 
 final class DirectoryQuery {
@@ -144,14 +145,14 @@ final class DirectoryQuery {
 		return Schema::table( 'sp_memberships' );
 	}
 
-	/** Visibility rule shared by every directory query (roadmap §3.1 lapse table). */
+	/** Visibility rule shared by every directory query (roadmap §3.1 lapse table; R2.4 grace: the end date may be up to `membership_grace_days` in the past). */
 	private function base_sql(): string {
 		return "f.status = 'active' AND m.status = 'active' AND (m.ends_at IS NULL OR m.ends_at > %s)";
 	}
 
 	/** @return string[] */
 	private function base_params(): array {
-		return [ Dates::now() ];
+		return [ StatusEngine::visibility_cutoff( StatusEngine::grace_days_for( $this->settings ) ) ];
 	}
 
 	/**
