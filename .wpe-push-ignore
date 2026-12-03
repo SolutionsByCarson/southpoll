@@ -9,3 +9,5 @@ CLAUDE.md
 .gitignore
 .git/
 temp/feedback/
+# Member uploads live on production only; a push must never add, change or delete them (2026-12-03, after two pushes deleted photos).
+wp-content/uploads/

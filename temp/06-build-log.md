@@ -1,5 +1,23 @@
 # Build Log (append-only, newest first)
 
+## 2026-12-03 — Session 16: member photos deleted by the files pushes; Kathy how-to; R2.4 grace window approved
+
+- Carson: some images broke after the 0.3.2 push. Read-only scan of the live site (REST first images + the three rendered pages,
+  38 unique upload URLs): 5 × 404. Four are member uploads made after launch (`uploads/2026/11/farm-191-listing-…`,
+  `farm-286-…`, `farm-515-…`, `uploads/2026/12/farm-47-listing-…`); none of them exists on Local, whose newest upload is
+  from the 12-02 16:08 UTC pull. **Cause: Local → Connect → Push mirrors `wp-content/uploads`, so files that exist only on
+  production are deleted.** The November files were most likely removed by the 11-25 push already (Local then held the
+  11-19 snapshot), the December one by tonight's. The fifth 404 is a legacy RTCL file with a `×` in its name (encoding, pre-existing).
+  Fix path: WP Engine backup points → restore only `wp-content/uploads` (support partial restore, or download the backup ZIP
+  "uploads" part and SFTP the missing files); never a full files restore (rolls the plugin back). Prevention: `wp-content/uploads/`
+  added to `.wpe-push-ignore`; check the MagicSync preview for deletions before confirming. Full missing-file list needs Local's
+  DB (site stopped tonight): `temp/scripts/media-check.php` to be run once Local is up.
+- Kathy how-to e-mail (listing on a member's behalf = Import / Export → Listings one-row CSV, then SouthPoll → Listings → Edit →
+  photos → Publish): `temp/feedback/2026-12-03-kathy-create-listing-email.md`. Talking points for Carson's call:
+  `temp/feedback/2026-12-03-kathy-talking-points.md`.
+- Carson approved the **R2.4 30-day grace window** (and the cleanups). Build starts as 0.3.3; the Jan digest frequency
+  question stays with Kathy.
+
 ## 2026-12-02 (evening) — Session 15b: 0.3.2 / 0.5.2 pushed to production and verified; member e-mail drafts
 
 - Carson pushed files only (Local → Connect → Push → Production) at ~02:10 UTC 12-03 and cleared the cache. Read-only HTTPS

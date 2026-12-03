@@ -39,7 +39,7 @@ needs the design or an open decision.
 | Staging | https://southpollgrstg.wpenginepowered.com/ | Optional rehearsal; stale. |
 | GitHub | https://github.com/SolutionsByCarson/southpoll.git (branch `main`) | Tracks the plugin, `pro-child`, `mu-plugins`, this file and `temp/` docs + scripts. Data, reports, CSVs, WordPress core and third-party code are ignored. Commit when a step is done; Carson asked for the repo to hold current state. |
 
-`.wpe-push-ignore` keeps `temp/`, `.claude/`, `CLAUDE.md`, `*.csv`, logs and the mail guard off production; `.wpe-pull-ignore`
+`.wpe-push-ignore` keeps `temp/`, `.claude/`, `CLAUDE.md`, `*.csv`, logs, the mail guard **and `wp-content/uploads/`** (member photos exist only on production; two pushes deleted them before 2026-12-03) off production; `.wpe-pull-ignore`
 keeps a production pull from overwriting them on Local. After the push, `https://southpoll.com/temp/` must be 404.
 
 ## After launch: how changes reach production
