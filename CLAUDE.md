@@ -11,6 +11,7 @@ admin, feedback) for the South Poll Grass Cattle Association. It replaced the Cl
 4. `temp/migration/08-launch-setup.md` — environments, credentials map (no values), post-push checklist.
 5. `temp/10-code-review.md` — pre-launch review, fixes, residual risks.
 6. `temp/scripts/README.md` — every script, the runner, the seven test suites.
+7. `temp/16-session-handoff-2026-12-12.md` — the latest resume-here summary (state table, open items, first actions); staff/member how-tos live in `temp/docs/`.
 Read `temp/02-architecture-roadmap.md`, `temp/plugin architecture.md` (the spec) and `temp/07-open-questions.md` when a task
 needs the design or an open decision.
 

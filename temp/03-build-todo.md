@@ -151,12 +151,19 @@ plugin (Paul's listing #8048 exists there).
 
 ## Feedback round 2 (2026-12-02, `temp/11-feedback-round-2.md`)
 
-- [ ] Carson today: SendGrid plan (credits exceeded since 2026-12-02 13:17 UTC); tell Kathy about 3 pending check claims; decide R2.4. Ops prompt: `temp/12-ops-handoff-2026-12-02.md`.
+- [ ] Carson today: SendGrid plan (credits exceeded since 2026-12-02 13:17 UTC); tell Kathy about 3 pending check claims; decide R2.4. Ops prompt: `temp/12-ops-handoff-2026-12-02.md`. → SendGrid + claims handed to the ops agent (`temp/12-ops-handoff-2026-12-02.md`); R2.4 decided. Report pending.
 - [x] R2.1 `Html::json_attr()` for every Alpine config attribute (classifieds dead on production). — Built 2026-12-02.
 - [x] R2.2 / R2.5 Queue outage handling, re-queue of the dead reminders (0.5.2), Status-page mail health + "Retry queued e-mails now", admin notice. — Built 2026-12-02.
 - [x] R2.3 Data step 0.5.2: farm 162 phantom year (event-order case). — Built 2026-12-02; Carson e-mails the 9 affected members.
 - [x] Release 0.3.2 pushed and verified 2026-12-02 evening (files only; ping 0.3.2, classifieds + directory console clean, assets 0.3.2). Remaining for Carson: SendGrid plan, then Status → Retry queued e-mails now. (Was:) Carson pushes files (Local → Connect → Push → Production, files only), clears the cache; Claude verifies; Carson presses Status → Retry queued e-mails now once SendGrid works.
 - [ ] **Broken member photos on production (2026-12-03):** the files pushes mirrored `wp-content/uploads` and deleted member uploads that never existed on Local (confirmed 4 of 38 sampled, Nov + Dec folders). Carson: restore only `wp-content/uploads` from the WP Engine backup points (automatic backup before 11-25 for the November files; "before 0.3.2" for the December ones) via support partial restore or ZIP + SFTP; never a full files restore. Claude: run `media-check.php` once Local is up for the exact list, re-verify over HTTPS. `wp-content/uploads/` is now in `.wpe-push-ignore`.
 - [ ] R2.4 30-day grace window (approved 2026-12-03) → built as 0.3.3 / 0.5.3 on 2026-12-03; lint + seven suites green and committed 2026-12-03 (34/44/53/45/100/125/166); plugin-folder push by Carson before 12-15.
-- [ ] R2.4 Jan-1 cliff: grace window decision (811 memberships end 2027-01-01).
+- [x] R2.4 Jan-1 cliff: grace window decision (811 memberships end 2027-01-01). → decided 2026-12-03: 30-day grace window (0.3.3).
 - [ ] R2.7 URL-shaped farm slugs (21), R2.8 subscription.updated ordering, R2.9 resend actions — later.
+- [ ] **Push 0.3.3 to production before 2026-12-15** (Carson, plugin folder only; steps in `temp/16-session-handoff-2026-12-12.md`), then Claude verifies over HTTPS and logs it.
+- [ ] Photo restore: ops agent (`temp/14-image-restore-agent-prompt.md`) → "images restored" → Claude re-runs `media-check.php` (expect 0 missing besides suite artefacts) and logs.
+- [ ] Staging mail: ops agent (`temp/15-staging-mail-agent-prompt.md`) → "staging mail stopped"; Carson replies to the member who reported phishing. Optional: plugin-side guard against sending from `*.wpenginepowered.com`.
+- [ ] Kathy: January digest frequency (one Jan-1 list vs weekly); confirm the office-address approach for members without e-mail (`temp/docs/kathy-howto-claims-and-offline-member.md`).
+- [ ] Legacy `×` filename listing photo (farm photo with `×` in the name 404s) — rename or re-set.
+- [ ] **Deployment rethink (Carson, 2026-12-12): Claude's files must never be able to reach WP Engine.** Options in `temp/16-session-handoff-2026-12-12.md` §Deployment rethink; recommended: move `temp/`, `.claude/`, `CLAUDE.md` above the web root (`app/`) and re-root the git repo there, then move releases to GitHub Actions → WP Engine (plugin folder only). Decide, then build. First: SFTP check whether `/.claude` exists on Production (403 vs 404 is inconclusive) and delete it if so.
+- [ ] **Feedback round 3**: Carson exports SouthPoll → Feedback CSV (+ pasted items incl. the staging-phishing report) → `/feedback-round` triage into `temp/11-feedback-round-3.md` → build → `/wpe-rollout`.
