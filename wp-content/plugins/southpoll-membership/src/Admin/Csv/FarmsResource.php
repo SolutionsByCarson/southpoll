@@ -35,7 +35,7 @@ final class FarmsResource extends Resource {
 
 	public function columns(): array {
 		return [
-			'farm_id' => 'farm_id', 'owner_email' => 'owner_email', 'name' => 'name', 'slogan' => 'slogan', 'owner_name' => 'owner_name', 'breeder_number' => 'breeder_number',
+			'farm_id' => 'farm_id', 'owner_email' => 'owner_email', 'name' => 'name', 'slogan' => 'slogan', 'owner_name' => 'owner_name', 'breeder_number' => 'breeder_number', 'herd_letters' => 'herd_letters',
 			'address1' => 'address1', 'city' => 'city', 'state' => 'state', 'zip' => 'zip', 'phone' => 'phone', 'email' => 'email', 'website' => 'website',
 			'offerings' => 'offerings', 'status' => 'status', 'contact_form_enabled' => 'contact_form_enabled', 'about' => 'about', 'lat' => 'lat', 'lng' => 'lng',
 			'slug' => 'slug', 'url' => 'url', 'region' => 'region', 'membership' => 'membership', 'membership_ends' => 'membership_ends', 'active_listings' => 'active_listings', 'created' => 'created',
@@ -51,14 +51,14 @@ final class FarmsResource extends Resource {
 	}
 
 	public function example(): array {
-		return [ 'farm_id' => '', 'owner_email' => 'jane@example.com', 'name' => 'Example Ranch', 'slogan' => 'Grass fed since 2010', 'owner_name' => 'Jane Rancher', 'breeder_number' => 'SP-1234', 'address1' => '123 Pasture Ln', 'city' => 'Kearney', 'state' => 'MO', 'zip' => '64060', 'phone' => '816-555-0100', 'email' => 'farm@example.com', 'website' => 'https://example.com', 'offerings' => 'bulls|cows', 'status' => 'active', 'contact_form_enabled' => 'yes', 'about' => '<p>About the farm.</p>', 'lat' => '', 'lng' => '' ];
+		return [ 'farm_id' => '', 'owner_email' => 'jane@example.com', 'name' => 'Example Ranch', 'slogan' => 'Grass fed since 2010', 'owner_name' => 'Jane Rancher', 'breeder_number' => 'SP-1234', 'herd_letters' => 'ABC, BAC, CAB', 'address1' => '123 Pasture Ln', 'city' => 'Kearney', 'state' => 'MO', 'zip' => '64060', 'phone' => '816-555-0100', 'email' => 'farm@example.com', 'website' => 'https://example.com', 'offerings' => 'bulls|cows', 'status' => 'active', 'contact_form_enabled' => 'yes', 'about' => '<p>About the farm.</p>', 'lat' => '', 'lng' => '' ];
 	}
 
 	public function export( array $args ): iterable {
 		$r = $this->tables->farms( $args + [ 'per_page' => 'all' ] );
 		foreach ( $r['items'] as $f ) {
 			yield [
-				'farm_id' => $f->id, 'owner_email' => $f->owner_email, 'name' => $f->name, 'slogan' => $f->slogan, 'owner_name' => $f->owner_name, 'breeder_number' => $f->breeder_number,
+				'farm_id' => $f->id, 'owner_email' => $f->owner_email, 'name' => $f->name, 'slogan' => $f->slogan, 'owner_name' => $f->owner_name, 'breeder_number' => $f->breeder_number, 'herd_letters' => (string) ( $f->herd_letters ?? '' ),
 				'address1' => $f->address1, 'city' => $f->city, 'state' => $f->state, 'zip' => $f->zip, 'phone' => $f->phone, 'email' => $f->email, 'website' => $f->website,
 				'offerings' => implode( '|', array_map( static fn( $o ) => $o->slug, $this->offerings->for_farm( (int) $f->id ) ) ), 'status' => $f->status, 'contact_form_enabled' => self::yn( (int) $f->contact_form_enabled ), 'about' => $f->about, 'lat' => $f->lat, 'lng' => $f->lng,
 				'slug' => $f->slug, 'url' => $this->urls->farm( (string) $f->slug ), 'region' => $f->region, 'membership' => $f->membership_status, 'membership_ends' => $f->membership_ends_at, 'active_listings' => $f->active_listing_count, 'created' => $f->created_at,

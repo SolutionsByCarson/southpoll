@@ -15,6 +15,7 @@ declare( strict_types=1 );
 
 namespace SouthPoll\Membership\Rest\Admin;
 
+use SouthPoll\Membership\Core\Capabilities;
 use SouthPoll\Membership\Admin\Tables\AdminTables;
 use SouthPoll\Membership\Email\Messages\AdminBroadcastEmail;
 use SouthPoll\Membership\Email\Notifier;
@@ -68,10 +69,11 @@ final class AdminFarmsController extends BaseController {
 
 	public function register_routes(): void {
 		$perm = [ self::class, 'require_staff' ];
-		$this->route( '/admin/farms', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => $perm ] ] );
+		$view = [ self::class, 'require_viewer' ]; // R3.3: the registry role reads, never writes
+		$this->route( '/admin/farms', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => $view ] ] );
 		$this->route( '/admin/farms/bulk', [ [ 'methods' => 'POST', 'callback' => [ $this, 'bulk' ], 'permission_callback' => $perm ] ] );
 		$this->route( '/admin/farms/(?P<id>\d+)', [
-			[ 'methods' => 'GET', 'callback' => [ $this, 'show' ], 'permission_callback' => $perm ],
+			[ 'methods' => 'GET', 'callback' => [ $this, 'show' ], 'permission_callback' => $view ],
 			[ 'methods' => 'PATCH', 'callback' => [ $this, 'update' ], 'permission_callback' => $perm ],
 		] );
 		$this->route( '/admin/farms/(?P<id>\d+)/action', [ [ 'methods' => 'POST', 'callback' => [ $this, 'action' ], 'permission_callback' => $perm ] ] );
@@ -146,6 +148,7 @@ final class AdminFarmsController extends BaseController {
 			'states'     => Str::us_states(),
 			'meta'       => $this->meta->display_rows( $id ),
 			'geocoded'   => null !== $farm->lat,
+			'can_manage' => current_user_can( Capabilities::CAP_MANAGE ), // R3.3: read-only drawer for the registry role
 		];
 		$data['html'] = $this->view->render( 'admin/drawers/farm', [ 'f' => $data ] );
 		return $data;

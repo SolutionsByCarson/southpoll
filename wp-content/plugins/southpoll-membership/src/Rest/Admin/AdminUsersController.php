@@ -62,9 +62,10 @@ final class AdminUsersController extends BaseController {
 
 	public function register_routes(): void {
 		$perm = [ self::class, 'require_staff' ];
-		$this->route( '/admin/users', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => $perm ] ] );
+		$view = [ self::class, 'require_viewer' ]; // R3.3: the registry role reads, never writes
+		$this->route( '/admin/users', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => $view ] ] );
 		$this->route( '/admin/users/(?P<id>\d+)', [
-			[ 'methods' => 'GET', 'callback' => [ $this, 'show' ], 'permission_callback' => $perm ],
+			[ 'methods' => 'GET', 'callback' => [ $this, 'show' ], 'permission_callback' => $view ],
 			[ 'methods' => 'PATCH', 'callback' => [ $this, 'update' ], 'permission_callback' => $perm ],
 		] );
 		$this->route( '/admin/users/(?P<id>\d+)/action', [ [ 'methods' => 'POST', 'callback' => [ $this, 'action' ], 'permission_callback' => $perm ] ] );
@@ -107,8 +108,9 @@ final class AdminUsersController extends BaseController {
 		return match ( $role ) {
 			'owner'   => __( 'Farm owner', 'southpoll-membership' ),
 			'manager' => __( 'Account manager', 'southpoll-membership' ),
-			'staff'   => __( 'Staff', 'southpoll-membership' ),
-			default   => __( 'Buyer', 'southpoll-membership' ),
+			'staff'    => __( 'Staff', 'southpoll-membership' ),
+			'registry' => __( 'Registry office', 'southpoll-membership' ),
+			default    => __( 'Buyer', 'southpoll-membership' ),
 		};
 	}
 
@@ -128,7 +130,7 @@ final class AdminUsersController extends BaseController {
 		$fu         = $this->farm_users->for_user( $id );
 		$farm       = $fu ? $this->farms->find( (int) $fu->farm_id ) : null;
 		$membership = $farm ? $this->memberships->for_farm( (int) $farm->id ) : null;
-		$role       = Capabilities::is_staff( $id ) && ! $fu ? 'staff' : ( $fu ? (string) $fu->role : 'buyer' );
+		$role       = Capabilities::is_staff( $id ) && ! $fu ? 'staff' : ( ! $fu && user_can( $id, Capabilities::CAP_VIEW ) ? 'registry' : ( $fu ? (string) $fu->role : 'buyer' ) );
 		$pending    = $wpdb->get_row( $wpdb->prepare( 'SELECT fu.*, f.name AS farm_name FROM ' . Schema::table( 'sp_farm_users' ) . ' fu JOIN ' . Schema::table( 'sp_farms' ) . ' f ON f.id = fu.farm_id WHERE fu.invite_email = %s AND fu.accepted_at IS NULL', $user->user_email ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$data       = [
 			'id'          => $id,
@@ -157,6 +159,7 @@ final class AdminUsersController extends BaseController {
 			],
 			'can_delete'  => ! $this->guards->owns_farm( $id ) && ! Capabilities::is_staff( $id ),
 			'edit_url'    => admin_url( 'user-edit.php?user_id=' . $id ),
+			'can_manage'  => current_user_can( Capabilities::CAP_MANAGE ), // R3.3: the registry role sees the drawer without its action / edit forms
 		];
 		$data['html'] = $this->view->render( 'admin/drawers/user', [ 'u' => $data, 'states' => Str::us_states(), 'farms_endpoint' => 'admin/farms' ] );
 		return $data;

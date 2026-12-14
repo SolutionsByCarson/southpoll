@@ -17,7 +17,7 @@ use SouthPoll\Membership\Support\Str;
 
 final class FarmRepository {
 
-	public const COLUMNS = [ 'owner_user_id', 'billing_user_id', 'name', 'slug', 'slogan', 'about', 'logo_id', 'banner_id', 'address1', 'city', 'state', 'zip', 'lat', 'lng', 'geocoded_at', 'phone', 'email', 'website', 'owner_name', 'social', 'hours', 'breeder_number', 'contact_form_enabled', 'status', 'region', 'active_listing_count', 'last_listing_at', 'legacy_store_id' ];
+	public const COLUMNS = [ 'owner_user_id', 'billing_user_id', 'name', 'slug', 'slogan', 'about', 'logo_id', 'banner_id', 'address1', 'city', 'state', 'zip', 'lat', 'lng', 'geocoded_at', 'phone', 'email', 'website', 'owner_name', 'social', 'hours', 'breeder_number', 'herd_letters', 'contact_form_enabled', 'status', 'region', 'active_listing_count', 'last_listing_at', 'legacy_store_id' ];
 
 	/** Columns that are derived or owned by other services and never accepted from form input. */
 	private const PROTECTED = [ 'owner_user_id', 'name', 'slug', 'region', 'active_listing_count', 'last_listing_at' ];
@@ -280,6 +280,7 @@ final class FarmRepository {
 				'website'              => esc_url_raw( (string) $value ),
 				'phone'                => Str::phone( (string) $value ),
 				'state'                => Str::state( (string) $value ),
+				'herd_letters'         => Str::herd_letters( (string) $value ),
 				'social'               => wp_json_encode( self::clean_social( $value ) ),
 				'hours'                => wp_json_encode( self::clean_hours( $value ) ),
 				'logo_id', 'banner_id', 'billing_user_id', 'legacy_store_id' => $value ? (int) $value : null,

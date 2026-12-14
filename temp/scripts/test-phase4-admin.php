@@ -184,6 +184,45 @@ $check( 'editor cannot read integrations', 403 === $s, "status $s" );
 try { $render( $c->get( SettingsPage::class ) ); $check( 'editor is refused the Settings page', false ); } catch ( SpTestDie $e ) { $check( 'editor is refused the Settings page', true, $e->getMessage() ); }
 [ $s ] = $rest( 'PATCH', "admin/users/{$admin}", [ 'email' => 'takeover@example.test' ] );
 $check( 'editor cannot change an administrator (403, review fix #1)', 403 === $s && 'takeover@example.test' !== get_userdata( $admin )->user_email, "status $s" );
+// R3.3: the registry role reads Dashboard / Users / Farms / Memberships and never writes.
+$registry = wp_insert_user( [ 'user_login' => "sp-registry-$stamp", 'user_email' => "sp-registry-$stamp@example.test", 'user_pass' => wp_generate_password( 20 ), 'role' => \SouthPoll\Membership\Core\Capabilities::ROLE_REGISTRY, 'first_name' => 'Reg', 'last_name' => 'Office' ] );
+$cleanup['users'][] = $registry;
+$check( 'R3.3 registry role exists with sp_view only; it is a viewer, not staff, and may open wp-admin', get_role( 'sp_registry' ) && user_can( $registry, 'sp_view' ) && ! user_can( $registry, 'sp_manage' ) && \SouthPoll\Membership\Core\Capabilities::is_viewer( $registry ) && ! \SouthPoll\Membership\Core\Capabilities::is_staff( $registry ) && \SouthPoll\Membership\Core\Capabilities::can_use_wp_admin( $registry ) && ! $ctxs->for_user( $registry )->is_staff() );
+$check( 'R3.3 administrators and editors hold sp_view too', user_can( $admin, 'sp_view' ) && user_can( $editor, 'sp_view' ) );
+$as( $registry );
+[ $s ] = $rest( 'GET', 'admin/stats' );
+[ $s2, $d2 ] = $rest( 'GET', 'admin/users', [ 'q' => $owner_u->user_email ] );
+[ $s3 ] = $rest( 'GET', 'admin/farms' );
+[ $s4 ] = $rest( 'GET', 'admin/memberships' );
+[ $s5 ] = $rest( 'GET', 'admin/payments' );
+$check( 'R3.3 registry: GET stats / users / farms / memberships / payments → 200', 200 === $s && 200 === $s2 && 200 === $s3 && 200 === $s4 && 200 === $s5 && in_array( $owner, array_column( $d2['items'], 'id' ), true ), "$s $s2 $s3 $s4 $s5" );
+[ $s, $d ] = $rest( 'GET', 'admin/users/' . $owner );
+$check( 'R3.3 registry: user drawer shows membership status, no action / edit forms', 200 === $s && str_contains( $d['html'], 'Membership' ) && ! str_contains( $d['html'], 'data-sp-action' ) && ! str_contains( $d['html'], 'data-sp-patch' ) && str_contains( $d['html'], 'Email (login)' ), "status $s" );
+[ $s, $d ] = $rest( 'GET', 'admin/farms/' . $farm_id );
+$check( 'R3.3 registry: farm drawer without Edit tab or forms', 200 === $s && ! str_contains( $d['html'], 'data-sp-panel="edit"' ) && ! str_contains( $d['html'], 'data-sp-action' ) && ! str_contains( $d['html'], 'data-sp-patch' ) && str_contains( $d['html'], 'data-sp-panel="membership"' ), "status $s" );
+[ $s, $d ] = $rest( 'GET', 'admin/memberships/' . $farm_id );
+$check( 'R3.3 registry: membership drawer without Adjust tab or forms', 200 === $s && ! str_contains( $d['html'], 'data-sp-panel="adjust"' ) && ! str_contains( $d['html'], 'data-sp-action' ) && str_contains( $d['html'], 'data-sp-panel="payments"' ), "status $s" );
+[ $w1 ] = $rest( 'PATCH', 'admin/users/' . $buyer, [ 'phone' => '000' ] );
+[ $w2 ] = $rest( 'POST', 'admin/users/' . $buyer . '/action', [ 'action' => 'verify' ] );
+[ $w3 ] = $rest( 'PATCH', 'admin/farms/' . $farm_id, [ 'slogan' => 'nope' ] );
+[ $w4 ] = $rest( 'POST', 'admin/farms/bulk', [ 'action' => 'activate', 'ids' => [ $farm_id ] ] );
+[ $w5 ] = $rest( 'POST', 'admin/memberships/' . $farm_id . '/action', [ 'action' => 'extend', 'days' => 1 ] );
+[ $w6 ] = $rest( 'GET', 'admin/settings' );
+[ $w7 ] = $rest( 'GET', 'admin/listings' );
+$check( 'R3.3 registry: every write and every other admin endpoint → 403', [ 403, 403, 403, 403, 403, 403, 403 ] === [ $w1, $w2, $w3, $w4, $w5, $w6, $w7 ], "$w1 $w2 $w3 $w4 $w5 $w6 $w7" );
+$h = $render( $c->get( UsersPage::class ) );
+$check( 'R3.3 registry: Users page renders without Export CSV / Add staff user', str_contains( $h, 'spAdminTable' ) && ! str_contains( $h, 'Export CSV' ) && ! str_contains( $h, 'Add staff user' ) );
+$h = $render( $c->get( FarmsPage::class ) );
+$check( 'R3.3 registry: Farms page renders without the bulk bar or checkboxes', str_contains( $h, 'spAdminTable' ) && ! str_contains( $h, 'sp-admin__bulk' ) && ! str_contains( $h, 'toggleAll' ) );
+$h = $render( $c->get( MembershipsPage::class ) );
+$check( 'R3.3 registry: Memberships page without Export, Claims or Tiers tabs', str_contains( $h, 'spAdminTable' ) && ! str_contains( $h, 'Export CSV' ) && ! str_contains( $h, 'tab=claims' ) && ! str_contains( $h, 'tab=tiers' ) );
+$h = $render( $c->get( MembershipsPage::class ), [ 'tab' => 'payments' ] );
+$check( 'R3.3 registry: Payments tab renders without row actions', str_contains( $h, 'admin/payments' ) && ! str_contains( $h, 'rowAction(' ) );
+$h = $render( $c->get( DashboardPage::class ) );
+$check( 'R3.3 registry: Dashboard renders without Import / Export + Status buttons', str_contains( $h, 'data-countup' ) && ! str_contains( $h, 'Import / Export' ) );
+foreach ( [ [ MembershipsPage::class, [ 'tab' => 'claims' ] ], [ ListingsPage::class, [] ], [ SettingsPage::class, [] ], [ StatusPage::class, [] ], [ ImportExportPage::class, [] ] ] as [ $cls, $get ] ) {
+	try { $render( $c->get( $cls ), $get ); $check( "R3.3 registry refused: $cls", false ); } catch ( SpTestDie $e ) { $check( "R3.3 registry refused: " . substr( strrchr( $cls, '\\' ), 1 ) . ( $get ? ' (' . implode( ',', $get ) . ')' : '' ), true ); }
+}
 $as( $admin );
 [ $s ] = $rest( 'GET', 'admin/settings' );
 $check( 'admin can read settings', 200 === $s, "status $s" );
@@ -268,6 +307,9 @@ $check( 'farms table finds the test farm', 200 === $s && in_array( $farm_id, arr
 $check( 'membership + state filters', 200 === $s && in_array( $farm_id, array_column( $d['items'], 'id' ), true ) );
 [ $s, $d ] = $rest( 'GET', 'admin/farms/' . $farm_id );
 $check( 'farm drawer html + offerings list', 200 === $s && str_contains( $d['html'], 'data-sp-panel="edit"' ) && str_contains( $d['html'], 'name="offerings[]"' ) && count( $d['all_offerings'] ) > 0 && 'public' === $d['visibility'] );
+$check( 'R3.4 farm drawer has the herd-letters field', str_contains( $d['html'], 'name="herd_letters"' ) );
+[ $s ] = $rest( 'PATCH', 'admin/farms/' . $farm_id, [ 'herd_letters' => 'spg, gsp, psg' ] );
+$check( 'R3.4 PATCH herd letters (staff) stored normalised', 200 === $s && 'SPG, GSP, PSG' === $farms->find( $farm_id )->herd_letters, (string) $farms->find( $farm_id )->herd_letters );
 $first_off = (int) $d['all_offerings'][0]['id'];
 [ $s, $d ] = $rest( 'PATCH', 'admin/farms/' . $farm_id, [ 'slogan' => 'Admin slogan', 'offerings' => [ $first_off ], 'contact_form_enabled' => '0' ] );
 $f2 = $farms->find( $farm_id );
@@ -575,6 +617,7 @@ $check( 'describe endpoint', 200 === $s && in_array( 'title', $d['required'], tr
 
 // farms
 $r_farms = $csv->resource( 'farms' );
+$check( 'R3.4 farms CSV export carries herd_letters', str_contains( $csv->render( $r_farms, [ 'q' => $farm->name ] ), 'herd_letters' ) && str_contains( $csv->render( $r_farms, [ 'q' => $farm->name ] ), 'SPG, GSP, PSG' ) );
 $check( 'farms export respects the table filter', str_contains( $csv->render( $r_farms, [ 'q' => $farm->name ] ), $farm->name ) && ! str_contains( $csv->render( $r_farms, [ 'q' => 'zzz-no-such-farm' ] ), $farm->name ) );
 $off_slug = $offerings->all()[0]->slug;
 $path = $csv_file( 'farms', [ [ 'farm_id', 'owner_email', 'name', 'slogan', 'state', 'offerings', 'contact_form_enabled', 'status' ], [ $farm_id, '', '', 'CSV slogan', '', $off_slug, 'yes', 'active' ], [ '', $csv_email, "CSV Farm $stamp", 'new', 'KS', '', 'no', '' ], [ '', $owner_u->user_email, 'Dup farm', '', '', '', '', '' ], [ '', $csv_email, 'Bad state', '', 'XX', '', '', '' ] ] );

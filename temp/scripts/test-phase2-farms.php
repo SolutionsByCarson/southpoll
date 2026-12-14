@@ -138,7 +138,7 @@ $bad  = $editor->save( $ctx, [ 'name' => 'X', 'email' => 'nope', 'zip' => '12', 
 $check( 'validation: short name, bad email, bad zip, bad hours rejected', is_wp_error( $bad ) && count( array_intersect( [ 'name', 'email', 'zip', 'hours_tue' ], $bad->get_error_codes() ) ) === 4, is_wp_error( $bad ) ? implode( ',', $bad->get_error_codes() ) : 'no error' );
 $name = 'Phase Two Ranch ' . $stamp;
 $res  = $editor->save( $ctx, [
-	'name' => $name, 'slogan' => 'Grass fed, grass finished', 'breeder_number' => 'SP-' . $stamp, 'address1' => '123 Pasture Ln', 'city' => 'Kearney', 'state' => 'MO', 'zip' => '64060',
+	'name' => $name, 'slogan' => 'Grass fed, grass finished', 'breeder_number' => 'SP-' . $stamp, 'herd_letters' => 'xyz, zyx', 'address1' => '123 Pasture Ln', 'city' => 'Kearney', 'state' => 'MO', 'zip' => '64060',
 	'phone' => '8166298010', 'email' => "farm-$stamp@example.test", 'website' => 'example.com', 'owner_name' => 'Test Owner',
 	'about' => '<p>Grass <strong>fed</strong> since 2010.</p><script>alert(1)</script>',
 	'social' => [ 'facebook' => 'facebook.com/spgca', 'instagram' => '' ],
@@ -161,6 +161,9 @@ $vals = $meta->values( $farm_id );
 $rows = $meta->display_rows( $farm_id );
 $check( 'meta saved + displayed (S4 labels: Primary Forage Type, Hay Type)', 'Fescue' === ( $vals['forage_type'] ?? '' ) && 'Bermuda rolls' === ( $vals['hay_type'] ?? '' ) && in_array( 'Hay Type', array_column( $rows, 'label' ), true ) && in_array( 'Primary Forage Type', array_column( $rows, 'label' ), true ) && ! in_array( 'Cool Season', array_column( $rows, 'label' ), true ), json_encode( $vals ) . ' ' . json_encode( array_column( $rows, 'label' ) ) );
 $check( 'contact form flag + breeder number saved', 1 === (int) $farm->contact_form_enabled && 'SP-' . $stamp === $farm->breeder_number );
+$check( 'R3.4 herd letters saved upper-case and normalised by the editor', 'XYZ, ZYX' === $farm->herd_letters, (string) $farm->herd_letters );
+$bad_h = $editor->save( $ctx, [ 'herd_letters' => 'A, TOOLONG7' ] );
+$check( 'R3.4 editor refuses herd letters outside 2–6 characters', is_wp_error( $bad_h ) && in_array( 'herd_letters', $bad_h->get_error_codes(), true ) && 'XYZ, ZYX' === $farms->find( $farm_id )->herd_letters );
 $check( 'no geocode without key (lat null)', null === $farm->lat );
 $ctxs->forget();
 $check( 'buyer cannot save a farm', is_wp_error( $editor->save( $ctxs->for_user( $buyer ), [ 'name' => 'Hijack' ] ) ) );

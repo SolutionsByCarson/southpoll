@@ -63,18 +63,18 @@ final class Menu implements Service {
 		add_menu_page(
 			__( 'SouthPoll Membership', 'southpoll-membership' ),
 			__( 'SouthPoll', 'southpoll-membership' ),
-			Capabilities::CAP_MANAGE,
+			Capabilities::CAP_VIEW, // R3.3: the registry role sees the menu; each screen guards itself
 			self::SLUG,
 			[ $this->dashboard, 'render' ],
 			'dashicons-groups',
 			26
 		);
 		$items = [
-			[ __( 'Dashboard', 'southpoll-membership' ), DashboardPage::SLUG, Capabilities::CAP_MANAGE, $this->dashboard ],
-			[ __( 'Users', 'southpoll-membership' ), UsersPage::SLUG, Capabilities::CAP_MANAGE, $this->users ],
-			[ __( 'Farms', 'southpoll-membership' ), FarmsPage::SLUG, Capabilities::CAP_MANAGE, $this->farms ],
+			[ __( 'Dashboard', 'southpoll-membership' ), DashboardPage::SLUG, Capabilities::CAP_VIEW, $this->dashboard ],
+			[ __( 'Users', 'southpoll-membership' ), UsersPage::SLUG, Capabilities::CAP_VIEW, $this->users ],
+			[ __( 'Farms', 'southpoll-membership' ), FarmsPage::SLUG, Capabilities::CAP_VIEW, $this->farms ],
 			[ __( 'Listings', 'southpoll-membership' ), ListingsPage::SLUG, Capabilities::CAP_MANAGE, $this->listings ],
-			[ __( 'Memberships', 'southpoll-membership' ), MembershipsPage::SLUG, Capabilities::CAP_MANAGE, $this->memberships ],
+			[ __( 'Memberships', 'southpoll-membership' ), MembershipsPage::SLUG, Capabilities::CAP_VIEW, $this->memberships ],
 			[ __( 'Taxonomies', 'southpoll-membership' ), TaxonomiesPage::SLUG, Capabilities::CAP_MANAGE, $this->taxonomies ],
 			[ __( 'Meta Fields', 'southpoll-membership' ), MetaFieldsPage::SLUG, Capabilities::CAP_MANAGE, $this->meta_fields ],
 			[ __( 'Settings', 'southpoll-membership' ), SettingsPage::SLUG, Capabilities::CAP_MANAGE_SETTINGS, $this->settings ],

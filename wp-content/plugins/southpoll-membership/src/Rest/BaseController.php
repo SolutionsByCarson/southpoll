@@ -55,6 +55,18 @@ abstract class BaseController {
 		return true;
 	}
 
+	/**
+	 * Read-only admin data (R3.3): staff or the registry role.
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function require_viewer(): bool|WP_Error {
+		if ( ! Capabilities::is_viewer() ) {
+			return new WP_Error( 'sp_forbidden', __( 'You do not have permission to do that.', 'southpoll-membership' ), [ 'status' => 403 ] );
+		}
+		return true;
+	}
+
 	/* --------------------------------------------------------------- output */
 
 	protected function ok( array $data, int $status = 200 ): WP_REST_Response {

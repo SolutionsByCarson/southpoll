@@ -17,6 +17,7 @@ declare( strict_types=1 );
 
 namespace SouthPoll\Membership\Rest\Admin;
 
+use SouthPoll\Membership\Core\Capabilities;
 use SouthPoll\Membership\Admin\Tables\AdminTables;
 use SouthPoll\Membership\Core\Settings;
 use SouthPoll\Membership\Email\Messages\AdminNoticeEmail;
@@ -62,10 +63,11 @@ final class AdminMembershipsController extends BaseController {
 
 	public function register_routes(): void {
 		$perm = [ self::class, 'require_staff' ];
-		$this->route( '/admin/memberships', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => $perm ] ] );
-		$this->route( '/admin/memberships/(?P<farm_id>\d+)', [ [ 'methods' => 'GET', 'callback' => [ $this, 'show' ], 'permission_callback' => $perm ] ] );
+		$view = [ self::class, 'require_viewer' ]; // R3.3: the registry role reads, never writes
+		$this->route( '/admin/memberships', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => $view ] ] );
+		$this->route( '/admin/memberships/(?P<farm_id>\d+)', [ [ 'methods' => 'GET', 'callback' => [ $this, 'show' ], 'permission_callback' => $view ] ] );
 		$this->route( '/admin/memberships/(?P<farm_id>\d+)/action', [ [ 'methods' => 'POST', 'callback' => [ $this, 'action' ], 'permission_callback' => $perm ] ] );
-		$this->route( '/admin/payments', [ [ 'methods' => 'GET', 'callback' => [ $this, 'payments' ], 'permission_callback' => $perm ] ] );
+		$this->route( '/admin/payments', [ [ 'methods' => 'GET', 'callback' => [ $this, 'payments' ], 'permission_callback' => $view ] ] );
 		$this->route( '/admin/payments/(?P<id>\d+)/action', [ [ 'methods' => 'POST', 'callback' => [ $this, 'payment_action' ], 'permission_callback' => $perm ] ] );
 		$this->route( '/admin/claims/(?P<id>\d+)/(?P<verb>approve|reject)', [ [ 'methods' => 'POST', 'callback' => [ $this, 'claim' ], 'permission_callback' => $perm ] ] );
 		$this->route( '/admin/tiers', [
@@ -152,7 +154,8 @@ final class AdminMembershipsController extends BaseController {
 			'payments'   => array_map( fn( $p ) => [ 'id' => (int) $p->id, 'amount' => Str::money( (int) $p->amount_cents, (string) $p->currency ), 'method' => PaymentRepository::method_label( (string) $p->method ), 'status' => (string) $p->status, 'paid_at' => $p->paid_at ? Dates::display( (string) $p->paid_at ) : Dates::display( (string) $p->created_at ), 'term' => $p->term_start ? Dates::display( (string) $p->term_start ) . ' – ' . Dates::display( (string) $p->term_end ) : '', 'receipt_url' => (string) $p->receipt_url, 'notes' => (string) $p->notes ], $this->payments->for_farm( $farm_id, 20 ) ),
 			'pending_claim' => $this->payments->has_pending_claim( $farm_id ),
 		];
-		$data['html'] = $this->view->render( 'admin/drawers/membership', [ 'm' => $data ] );
+		$data['can_manage'] = current_user_can( Capabilities::CAP_MANAGE ); // R3.3: read-only drawer for the registry role
+		$data['html']       = $this->view->render( 'admin/drawers/membership', [ 'm' => $data ] );
 		return $data;
 	}
 

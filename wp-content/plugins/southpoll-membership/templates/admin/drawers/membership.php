@@ -32,7 +32,7 @@ $pay_endpoint = static fn( int $id ): string => 'admin/payments/' . $id . '/acti
 
 <nav class="sp-drawer__tabs" role="tablist">
 	<button type="button" class="sp-drawer__tab is-active" data-sp-tab="overview"><?php esc_html_e( 'Overview', 'southpoll-membership' ); ?></button>
-	<button type="button" class="sp-drawer__tab" data-sp-tab="adjust"><?php esc_html_e( 'Adjust', 'southpoll-membership' ); ?></button>
+	<?php if ( $m['can_manage'] ) : // R3.3: the registry role reads, never adjusts ?><button type="button" class="sp-drawer__tab" data-sp-tab="adjust"><?php esc_html_e( 'Adjust', 'southpoll-membership' ); ?></button><?php endif; ?>
 	<button type="button" class="sp-drawer__tab" data-sp-tab="payments"><?php esc_html_e( 'Payments', 'southpoll-membership' ); ?> (<?php echo count( $m['payments'] ); ?>)</button>
 	<button type="button" class="sp-drawer__tab" data-sp-tab="notes"><?php esc_html_e( 'Notes', 'southpoll-membership' ); ?></button>
 </nav>
@@ -48,11 +48,14 @@ $pay_endpoint = static fn( int $id ): string => 'admin/payments/' . $id . '/acti
 		<?php if ( $ms['stripe_customer_id'] || $ms['stripe_subscription_id'] ) : ?><dt><?php esc_html_e( 'Stripe', 'southpoll-membership' ); ?></dt><dd><code><?php echo esc_html( $ms['stripe_customer_id'] ); ?></code> <code><?php echo esc_html( $ms['stripe_subscription_id'] ); ?></code></dd><?php endif; ?>
 	</dl>
 	<div class="sp-drawer__actions">
+		<?php if ( $m['can_manage'] ) : ?>
 		<form data-sp-action="extend"><input type="hidden" name="days" value="<?php echo (int) $ms['tier_days']; ?>"><button class="sp-btn sp-btn--outline sp-btn--sm"><?php echo esc_html( sprintf( /* translators: %d: days */ __( 'Extend %d days', 'southpoll-membership' ), (int) $ms['tier_days'] ) ); ?></button></form>
 		<?php if ( $ms['auto_renew'] ) : ?><form data-sp-action="auto_renew_off" data-sp-confirm="<?php esc_attr_e( 'Turn auto-renew off? The Stripe subscription ends at the period end and the member will get expiry reminders instead.', 'southpoll-membership' ); ?>"><button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Turn auto-renew off', 'southpoll-membership' ); ?></button></form><?php endif; ?>
+		<?php endif; ?>
 	</div>
 </section>
 
+<?php if ( $m['can_manage'] ) : ?>
 <section class="sp-drawer__panel" data-sp-panel="adjust" hidden>
 	<form data-sp-action="extend" class="sp-drawer__form sp-drawer__box">
 		<h3 class="sp-drawer__h"><?php esc_html_e( 'Extend', 'southpoll-membership' ); ?></h3>
@@ -96,6 +99,7 @@ $pay_endpoint = static fn( int $id ): string => 'admin/payments/' . $id . '/acti
 		</form>
 	<?php endif; ?>
 </section>
+<?php endif; ?>
 
 <section class="sp-drawer__panel" data-sp-panel="payments" hidden>
 	<?php if ( ! $m['payments'] ) : ?><p class="sp-text-muted"><?php esc_html_e( 'No payments recorded for this farm.', 'southpoll-membership' ); ?></p><?php endif; ?>
@@ -103,18 +107,22 @@ $pay_endpoint = static fn( int $id ): string => 'admin/payments/' . $id . '/acti
 		<div class="sp-drawer__box sp-drawer__payment">
 			<div class="sp-drawer__payment-head"><strong><?php echo esc_html( $p['amount'] ); ?></strong> · <?php echo esc_html( $p['method'] ); ?> · <span class="<?php echo esc_attr( $badge( $p['status'] ) ); ?>"><?php echo esc_html( $p['status'] ); ?></span> · <?php echo esc_html( $p['paid_at'] ); ?><?php echo $p['term'] ? esc_html( ' · ' . $p['term'] ) : ''; ?><?php echo $p['receipt_url'] ? ' · <a href="' . esc_url( $p['receipt_url'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'receipt', 'southpoll-membership' ) . '</a>' : ''; ?> <span class="sp-text-muted">#<?php echo (int) $p['id']; ?></span></div>
 			<?php if ( $p['notes'] ) : ?><pre class="sp-drawer__notes"><?php echo esc_html( $p['notes'] ); ?></pre><?php endif; ?>
+			<?php if ( $m['can_manage'] ) : ?>
 			<div class="sp-drawer__payment-actions">
 				<form data-sp-endpoint="<?php echo esc_attr( $pay_endpoint( (int) $p['id'] ) ); ?>" data-sp-action="note" class="sp-cluster"><input class="sp-input sp-input--sm" name="note" placeholder="<?php esc_attr_e( 'Add a note', 'southpoll-membership' ); ?>" required><button class="sp-btn sp-btn--ghost sp-btn--sm"><?php esc_html_e( 'Add', 'southpoll-membership' ); ?></button></form>
 				<?php if ( 'succeeded' === $p['status'] ) : ?><form data-sp-endpoint="<?php echo esc_attr( $pay_endpoint( (int) $p['id'] ) ); ?>" data-sp-action="refunded" data-sp-confirm="<?php esc_attr_e( 'Mark this payment as refunded? Refund the card in the Stripe Dashboard (or return the check) separately; the membership is not changed.', 'southpoll-membership' ); ?>" data-sp-danger><button class="sp-btn sp-btn--ghost sp-btn--sm sp-admin__danger"><?php esc_html_e( 'Mark refunded', 'southpoll-membership' ); ?></button></form><?php endif; ?>
 			</div>
+			<?php endif; ?>
 		</div>
 	<?php endforeach; ?>
 </section>
 
 <section class="sp-drawer__panel" data-sp-panel="notes" hidden>
 	<?php if ( $ms['notes'] ) : ?><pre class="sp-drawer__notes sp-drawer__notes--tall"><?php echo esc_html( $ms['notes'] ); ?></pre><?php else : ?><p class="sp-text-muted"><?php esc_html_e( 'No notes yet. Staff actions are logged here automatically.', 'southpoll-membership' ); ?></p><?php endif; ?>
+	<?php if ( $m['can_manage'] ) : ?>
 	<form data-sp-action="note" class="sp-drawer__form">
 		<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Add a note', 'southpoll-membership' ); ?></span><textarea class="sp-textarea" name="note" rows="3" required></textarea></label>
 		<button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Add note', 'southpoll-membership' ); ?></button>
 	</form>
+	<?php endif; ?>
 </section>

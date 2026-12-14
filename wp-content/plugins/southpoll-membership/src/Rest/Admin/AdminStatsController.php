@@ -26,7 +26,7 @@ final class AdminStatsController extends BaseController {
 	public function __construct( private NotificationQueue $queue, private PaymentRepository $payments, private Urls $urls, private Settings $settings ) {}
 
 	public function register_routes(): void {
-		$this->route( '/admin/stats', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => [ self::class, 'require_staff' ] ] ] );
+		$this->route( '/admin/stats', [ [ 'methods' => 'GET', 'callback' => [ $this, 'index' ], 'permission_callback' => [ self::class, 'require_viewer' ] ] ] );
 	}
 
 	public function index( WP_REST_Request $request ): WP_REST_Response {

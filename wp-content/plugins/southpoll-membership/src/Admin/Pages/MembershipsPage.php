@@ -74,9 +74,12 @@ final class MembershipsPage extends AdminPage {
 	}
 
 	public function render(): void {
-		$this->guard();
+		$this->guard( \SouthPoll\Membership\Core\Capabilities::CAP_VIEW );
 		$tab = self::get( 'tab' );
 		$tab = in_array( $tab, self::TABS, true ) ? $tab : 'memberships';
+		if ( in_array( $tab, [ 'claims', 'tiers' ], true ) ) {
+			$this->guard(); // R3.3: claims and tiers are write screens — staff only
+		}
 		match ( $tab ) {
 			'payments' => $this->render_payments(),
 			'claims'   => $this->render_claims(),
@@ -87,12 +90,15 @@ final class MembershipsPage extends AdminPage {
 
 	private function tab_nav( string $active ): void {
 		$pending = count( $this->payments->pending_claims() );
-		$this->tabs( [
+		$tabs    = [
 			'memberships' => __( 'Memberships', 'southpoll-membership' ),
 			'payments'    => __( 'Payments', 'southpoll-membership' ),
-			'claims'      => __( 'Claims to verify', 'southpoll-membership' ) . ( $pending ? ' (' . $pending . ')' : '' ),
-			'tiers'       => __( 'Tiers', 'southpoll-membership' ),
-		], $active );
+		];
+		if ( $this->can_manage() ) {
+			$tabs['claims'] = __( 'Claims to verify', 'southpoll-membership' ) . ( $pending ? ' (' . $pending . ')' : '' );
+			$tabs['tiers']  = __( 'Tiers', 'southpoll-membership' );
+		}
+		$this->tabs( $tabs, $active );
 	}
 
 	/* ------------------------------------------------------------ memberships */
@@ -110,7 +116,7 @@ final class MembershipsPage extends AdminPage {
 			'exportUrl' => self::export_url( 'memberships' ),
 			'openParam' => 'farm',
 		];
-		$this->open( __( 'Memberships', 'southpoll-membership' ), 'spAdminTable', $config, '<a class="sp-btn sp-btn--outline sp-btn--sm" :href="exportUrl()">' . esc_html__( 'Export CSV', 'southpoll-membership' ) . '</a>' );
+		$this->open( __( 'Memberships', 'southpoll-membership' ), 'spAdminTable', $config, $this->can_manage() ? '<a class="sp-btn sp-btn--outline sp-btn--sm" :href="exportUrl()">' . esc_html__( 'Export CSV', 'southpoll-membership' ) . '</a>' : '' );
 		$this->tab_nav( 'memberships' );
 		?>
 		<div class="sp-admin__toolbar">
@@ -202,8 +208,10 @@ final class MembershipsPage extends AdminPage {
 						<td x-text="r.term || '—'"></td>
 						<td class="sp-admin__notes"><span x-text="r.notes" :title="r.notes"></span></td>
 						<td class="sp-admin__rowactions">
+							<?php if ( $this->can_manage() ) : ?>
 							<button type="button" class="sp-btn sp-btn--ghost sp-btn--sm" @click="rowAction({ path: 'admin/payments/' + r.id + '/action', action: 'note', title: '<?php echo esc_js( __( 'Add a note', 'southpoll-membership' ) ); ?>', confirmLabel: '<?php echo esc_js( __( 'Add note', 'southpoll-membership' ) ); ?>', fields: [{ name: 'note', label: '<?php echo esc_js( __( 'Note', 'southpoll-membership' ) ); ?>', type: 'textarea', rows: 3, required: true }] })"><?php esc_html_e( 'Note', 'southpoll-membership' ); ?></button>
 							<button type="button" class="sp-btn sp-btn--ghost sp-btn--sm" x-show="r.status === 'succeeded'" @click="rowAction({ path: 'admin/payments/' + r.id + '/action', action: 'refunded', title: '<?php echo esc_js( __( 'Mark as refunded', 'southpoll-membership' ) ); ?>', message: '<?php echo esc_js( __( 'This only records the refund here. Refund the card in the Stripe Dashboard (or return the check) separately. The membership is not changed; cancel it from the Memberships tab if needed.', 'southpoll-membership' ) ); ?>', confirmLabel: '<?php echo esc_js( __( 'Mark refunded', 'southpoll-membership' ) ); ?>', danger: true, fields: [{ name: 'note', label: '<?php echo esc_js( __( 'Reason (optional)', 'southpoll-membership' ) ); ?>' }] })"><?php esc_html_e( 'Refunded', 'southpoll-membership' ); ?></button>
+							<?php endif; ?>
 						</td>
 					</tr>
 				</template>

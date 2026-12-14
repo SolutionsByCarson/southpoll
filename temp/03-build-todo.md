@@ -166,4 +166,16 @@ plugin (Paul's listing #8048 exists there).
 - [ ] Kathy: January digest frequency (one Jan-1 list vs weekly); confirm the office-address approach for members without e-mail (`temp/docs/kathy-howto-claims-and-offline-member.md`).
 - [ ] Legacy `×` filename listing photo (farm photo with `×` in the name 404s) — rename or re-set.
 - [ ] **Deployment rethink (Carson, 2026-12-12): Claude's files must never be able to reach WP Engine.** Options in `temp/16-session-handoff-2026-12-12.md` §Deployment rethink; recommended: move `temp/`, `.claude/`, `CLAUDE.md` above the web root (`app/`) and re-root the git repo there, then move releases to GitHub Actions → WP Engine (plugin folder only). Decide, then build. First: SFTP check whether `/.claude` exists on Production (403 vs 404 is inconclusive) and delete it if so.
-- [ ] **Feedback round 3**: Carson exports SouthPoll → Feedback CSV (+ pasted items incl. the staging-phishing report) → `/feedback-round` triage into `temp/11-feedback-round-3.md` → build → `/wpe-rollout`.
+- [x] **Feedback round 3** started 2026-12-12 from two pasted items (see the section below). Still wanted: the Feedback CSV export (+ the staging-phishing report) → `/wpe-rollout`.
+
+## Feedback round 3 (2026-12-12 → 12-14, `temp/11-feedback-round-3.md`) — plugin 0.3.4 / schema 0.5.4
+
+- [x] R3.1 Registry digest weekly on Monday 08:00 Central, nothing sent on a quiet week; data step 0.5.4 rewrites the stored days. — Built 2026-12-12.
+- [x] R3.2 Digest = summary e-mail: ADD new / ADD returning / REMOVE / Renewed, per-person name, e-mail, phone, farm, breeder #, herd letters, status + term, "View member →" link, reason for the new/returning call; CSV columns to match. — Built 2026-12-12.
+- [x] R3.3 Registry role `sp_registry` ("SPGCA Registry Office"): read-only SouthPoll → Dashboard / Users / Farms / Memberships; writes 403. — Built 2026-12-12. **Carson:** create the office login (Users → Add New → role "SPGCA Registry Office") after the push.
+- [x] R3.4 Create Account mirrors the paper membership form (farm, name, address, city/state/ZIP, phone, e-mail, herd letters ×3, breeder #), pre-populates the farm page; `sp_farms.herd_letters`. — Built 2026-12-12.
+- [x] R3.5 Knowledge base `temp/docs/southpoll-knowledge-base.md` + `/southpoll-context` skill; `/feedback-round` step 2 classifies user / data / configuration / code / feature through it. — Built 2026-12-14.
+- [x] Round closed: lint + seven suites (40 / 44 / 53 / 52 / 102 / 125 / 186) + contrast green, committed 2026-12-14.
+- [ ] **Release 0.3.4** (supersedes unpushed 0.3.3; grace window deadline 2026-12-15): Carson pushes the plugin folder only, clears the WP Engine cache; Claude verifies over HTTPS (`/sp-ping` 0.3.4, schema 0.5.4, digest next run = Monday). Then bump `launch_popup_version` if the office should see a release note.
+- [ ] Carson: export SouthPoll → Feedback CSV to `temp/feedback/2026-12-12.csv` for any items beyond the two pasted ones; triage them through `/southpoll-context`.
+- [ ] Kathy: confirm the Monday summary is what she wants for January (replaces the "one Jan-1 list vs weekly" question).

@@ -38,6 +38,34 @@ final class Str {
 		return trim( $raw );
 	}
 
+	/**
+	 * Herd-letter choices (round 3, R3.4): the paper application asks for three choices of 2–6 letters/numbers. Accepts a
+	 * comma / newline separated string or an array; returns the cleaned upper-case choices, de-duplicated, at most three.
+	 *
+	 * @param string|string[] $raw
+	 * @return string[]
+	 */
+	public static function herd_letter_choices( string|array $raw ): array {
+		$parts = is_array( $raw ) ? $raw : ( preg_split( '/[,;\n]+/', $raw ) ?: [] );
+		$out   = [];
+		foreach ( $parts as $p ) {
+			$p = strtoupper( (string) preg_replace( '/[^A-Za-z0-9]/', '', (string) $p ) );
+			if ( '' !== $p && ! in_array( $p, $out, true ) ) {
+				$out[] = $p;
+			}
+		}
+		return array_slice( $out, 0, 3 );
+	}
+
+	/** Stored form of the herd-letter choices: "ABC, BAC, CAB". Invalid choices (not 2–6 characters) are dropped. */
+	public static function herd_letters( string|array $raw ): string {
+		return implode( ', ', array_filter( self::herd_letter_choices( $raw ), [ self::class, 'herd_letters_valid' ] ) );
+	}
+
+	public static function herd_letters_valid( string $choice ): bool {
+		return 1 === preg_match( '/^[A-Z0-9]{2,6}$/', $choice );
+	}
+
 	public static function state( string $raw ): string {
 		$s = strtoupper( trim( $raw ) );
 		return preg_match( '/^[A-Z]{2}$/', $s ) ? $s : '';

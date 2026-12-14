@@ -116,7 +116,27 @@ final class Migrator {
 			'0.5.3' => function (): void {
 				$this->enable_grace_window();
 			},
+			'0.5.4' => function (): void {
+				$this->weekly_registry_digest();
+			},
 		];
+	}
+
+	/**
+	 * Round 3 / R3.1 (Carson, 2026-12-12): the registry summary goes out weekly on Monday and only when something changed.
+	 * Production stores the S9 daily value, so the new default alone would not apply: set both values once and drop the
+	 * scheduled single event so the next slot is recomputed (Cron::schedule → sp/cron/schedule on the next request).
+	 */
+	public function weekly_registry_digest(): int {
+		$stored = (array) get_option( Settings::OPTION, [] );
+		$before = (string) ( $stored['registry_digest_days'] ?? '' );
+		$stored['registry_digest_days']       = 'mon';
+		$stored['registry_digest_send_empty'] = false;
+		update_option( Settings::OPTION, $stored, true );
+		sp_membership()->get( Settings::class )->flush();
+		wp_clear_scheduled_hook( Cron::DIGEST );
+		$this->logger->info( 'Registry summary set to weekly (Monday 08:00, nothing on quiet weeks); days were "' . $before . '" (0.5.4).' );
+		return 1;
 	}
 
 	/**

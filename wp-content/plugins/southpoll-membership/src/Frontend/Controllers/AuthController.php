@@ -157,7 +157,7 @@ final class AuthController implements Controller {
 			return $limited;
 		}
 		$in = [];
-		foreach ( [ 'first_name', 'last_name', 'email', 'phone', 'state', 'account_type', 'farm_name', 'breeder_number', 'invite_token', 'agree' ] as $k ) {
+		foreach ( [ 'first_name', 'last_name', 'email', 'phone', 'address1', 'city', 'state', 'zip', 'account_type', 'farm_name', 'breeder_number', 'herd_1', 'herd_2', 'herd_3', 'invite_token', 'agree' ] as $k ) {
 			$in[ $k ] = isset( $_POST[ $k ] ) ? sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
 		$in['password']         = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
@@ -267,7 +267,7 @@ final class AuthController implements Controller {
 	/** @return array<string, string> */
 	private function old_input(): array {
 		$old = [];
-		foreach ( [ 'log', 'first_name', 'last_name', 'email', 'phone', 'state', 'account_type', 'farm_name', 'breeder_number', 'user_login', 'invite_token' ] as $k ) {
+		foreach ( [ 'log', 'first_name', 'last_name', 'email', 'phone', 'address1', 'city', 'state', 'zip', 'account_type', 'farm_name', 'breeder_number', 'herd_1', 'herd_2', 'herd_3', 'user_login', 'invite_token' ] as $k ) {
 			$old[ $k ] = isset( $_POST[ $k ] ) ? sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
 		return $old;

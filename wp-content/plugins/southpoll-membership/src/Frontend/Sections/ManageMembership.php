@@ -103,6 +103,7 @@ final class ManageMembership implements Section {
 			'farm_users'     => $context->is_owner() ? array_filter( $this->farm_users->for_farm( $context->farm_id() ), fn( $r ) => ! $r->is_pending ) : [],
 			'owner'          => $context->has_farm() ? $this->farm_users->owner_row( $context->farm_id() ) : null,
 			'error'          => $this->error,
+			'old'            => $this->old_input(),
 			'urls'           => $this->urls,
 			'states'         => Str::us_states(),
 			'settings'       => $this->settings,
@@ -115,15 +116,30 @@ final class ManageMembership implements Section {
 		if ( $context->has_farm() ) {
 			return null;
 		}
-		$name    = isset( $_POST['farm_name'] ) ? sanitize_text_field( wp_unslash( $_POST['farm_name'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$state   = isset( $_POST['state'] ) ? sanitize_text_field( wp_unslash( $_POST['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$breeder = isset( $_POST['breeder_number'] ) ? sanitize_text_field( wp_unslash( $_POST['breeder_number'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$farm    = $this->farm_service->create_for_owner( $context->user_id, $name, [ 'state' => $state, 'breeder_number' => $breeder ] );
+		$in = $this->old_input();
+		if ( '' === $in['farm_name'] ) {
+			return new WP_Error( 'farm_name', __( 'Please enter your farm or ranch name.', 'southpoll-membership' ) );
+		}
+		$errors  = new WP_Error();
+		$details = FarmService::validate_details( $in, $errors ); // same application fields as Create Account (R3.4)
+		if ( $errors->has_errors() ) {
+			return $errors;
+		}
+		$farm = $this->farm_service->create_for_owner( $context->user_id, $in['farm_name'], $details + [ 'breeder_number' => $in['breeder_number'] ] );
 		if ( is_wp_error( $farm ) ) {
 			return $farm;
 		}
 		$this->flash->success( __( 'Your farm is set up. Complete the membership below to publish it.', 'southpoll-membership' ) );
 		return null;
+	}
+
+	/** @return array<string, string> the "name your farm" fields as posted (kept on validation errors). */
+	private function old_input(): array {
+		$old = [];
+		foreach ( [ 'farm_name', 'phone', 'address1', 'city', 'state', 'zip', 'breeder_number', 'herd_1', 'herd_2', 'herd_3' ] as $k ) {
+			$old[ $k ] = isset( $_POST[ $k ] ) ? trim( sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		}
+		return $old;
 	}
 
 	private function start_checkout( MemberContext $context ): ?WP_Error {

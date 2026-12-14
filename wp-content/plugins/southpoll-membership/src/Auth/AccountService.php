@@ -46,7 +46,8 @@ final class AccountService {
 	/* ------------------------------------------------------------ register */
 
 	/**
-	 * @param array<string, mixed> $in first_name, last_name, email, password, password_confirm, phone, account_type (buyer|member), farm_name, state, invite_token
+	 * @param array<string, mixed> $in first_name, last_name, email, password, password_confirm, phone, account_type (buyer|member), farm_name, state, invite_token;
+	 *                                 member accounts (R3.4): address1, city, zip, herd_1..herd_3, breeder_number
 	 * @return WP_User|WP_Error
 	 */
 	public function register( array $in ): WP_User|WP_Error {
@@ -74,8 +75,12 @@ final class AccountService {
 		} elseif ( isset( $in['password_confirm'] ) && $pass !== (string) $in['password_confirm'] ) {
 			$errors->add( 'password_confirm', __( 'The two passwords do not match.', 'southpoll-membership' ) );
 		}
-		if ( 'member' === $type && '' === $farm ) {
-			$errors->add( 'farm_name', __( 'Please enter your farm or ranch name.', 'southpoll-membership' ) );
+		$details = [];
+		if ( 'member' === $type ) {
+			if ( '' === $farm ) {
+				$errors->add( 'farm_name', __( 'Please enter your farm or ranch name.', 'southpoll-membership' ) );
+			}
+			$details = FarmService::validate_details( $in, $errors ); // phone, address, city, state, ZIP, herd letters (R3.4)
 		}
 		if ( empty( $in['agree'] ) ) {
 			$errors->add( 'agree', __( 'Please agree to the website terms to continue.', 'southpoll-membership' ) );
@@ -103,13 +108,16 @@ final class AccountService {
 			'first_name' => $first,
 			'last_name'  => $last,
 			'phone'      => (string) ( $in['phone'] ?? '' ),
+			'address1'   => (string) ( $details['address1'] ?? '' ),
+			'city'       => (string) ( $details['city'] ?? '' ),
 			'state'      => (string) ( $in['state'] ?? '' ),
+			'zip'        => (string) ( $details['zip'] ?? '' ),
 			'verified'   => ! $verify_required,
 		] );
 
 		$farm_row = null;
 		if ( 'member' === $type ) {
-			$farm_row = $this->farm_service->create_for_owner( (int) $user_id, $farm, [ 'state' => (string) ( $in['state'] ?? '' ), 'phone' => (string) ( $in['phone'] ?? '' ), 'breeder_number' => (string) ( $in['breeder_number'] ?? '' ) ] );
+			$farm_row = $this->farm_service->create_for_owner( (int) $user_id, $farm, $details + [ 'breeder_number' => (string) ( $in['breeder_number'] ?? '' ) ] ); // the farm page starts pre-populated from the application (R3.4)
 			if ( is_wp_error( $farm_row ) ) {
 				$this->logger->error( 'Farm shell creation failed for user ' . $user_id . ': ' . $farm_row->get_error_message() );
 				$farm_row = null;
@@ -137,7 +145,7 @@ final class AccountService {
 			'type'        => 'new_account',
 			'person_name' => trim( $first . ' ' . $last ),
 			'summary'     => sprintf( '%s created a %s account.', trim( $first . ' ' . $last ), 'member' === $type ? 'member (unpaid)' : 'buyer' ),
-			'rows'        => array_filter( [ 'Name' => trim( $first . ' ' . $last ), 'Email' => $email, 'Phone' => Str::phone( (string) ( $in['phone'] ?? '' ) ), 'Farm' => $farm_row ? $farm_row->name : '', 'Breeder #' => $farm_row ? (string) $farm_row->breeder_number : '', 'State' => Str::state( (string) ( $in['state'] ?? '' ) ) ] ),
+			'rows'        => array_filter( [ 'Name' => trim( $first . ' ' . $last ), 'Email' => $email, 'Phone' => Str::phone( (string) ( $in['phone'] ?? '' ) ), 'Farm' => $farm_row ? $farm_row->name : '', 'Breeder #' => $farm_row ? (string) $farm_row->breeder_number : '', 'Herd letters' => $farm_row ? (string) ( $farm_row->herd_letters ?? '' ) : '', 'Address' => $farm_row ? trim( implode( ', ', array_filter( [ (string) $farm_row->address1, (string) $farm_row->city, trim( (string) $farm_row->state . ' ' . (string) $farm_row->zip ) ] ) ) ) : '', 'State' => $farm_row ? '' : Str::state( (string) ( $in['state'] ?? '' ) ) ] ),
 			'cta_label'   => 'View members',
 			'cta_url'     => admin_url( 'admin.php?page=southpoll' ),
 		] ) );

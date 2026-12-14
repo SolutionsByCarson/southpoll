@@ -1,5 +1,35 @@
 # Build Log (append-only, newest first)
 
+## 2026-12-14 — Session 17: feedback round 3 built (0.3.4 / 0.5.4); knowledge base + `/southpoll-context` skill
+- Carson (2026-12-12) pasted two items: registry e-mails weekly on Monday as an add/remove summary with per-person detail and a
+  registry-role back-end link; Create Account as comprehensive as the paper membership form incl. herd letters. Triage in
+  `temp/11-feedback-round-3.md` (F3.1–F3.3 → R3.1–R3.5). No Feedback CSV yet.
+- **R3.1 / R3.2** `Memberships/RegistryDigest.php` + `Email/Messages/RegistryDigestEmail.php` rewritten: Monday 08:00 Central
+  (`registry_digest_days` default `mon`, data step 0.5.4 `weekly_registry_digest()` rewrites the stored daily value and clears the
+  scheduled event), silent on quiet weeks, sections ADD new / ADD returning / REMOVE / Renewed, each person with name, e-mail,
+  phone, farm, state, breeder #, herd letters, status + term + method, `admin.php?page=southpoll-users&user=<id>` link, and the
+  reason for the new/returning call (`was` expired/cancelled, legacy store id, earlier event or payment, breeder # → returning).
+- **R3.3** role `sp_registry` "SPGCA Registry Office" + cap `sp_view` (`Core/Capabilities.php`); Dashboard / Users / Farms /
+  Memberships pages and their GET endpoints use `require_viewer()`; writes keep `require_staff`; `can_manage` in detail payloads
+  hides every form / action in the drawers and pages. `AdminTables` role SQL: `%%sp_registry%%` (prepare placeholder pitfall).
+- **R3.4** schema 0.5.4 `sp_farms.herd_letters`; `Str::herd_letter_choices / herd_letters / herd_letters_valid`;
+  `FarmService::validate_details()` shared by sign-up and the Manage Membership farm step (phone, address1, city, state, ZIP,
+  herd choice 1 required; 2–3 optional; 2–6 alnum each); farm shell and member profile pre-populated; field on My Farm, the admin
+  farm drawer, Farms CSV, office "new account" e-mail. `sp-ui.css`: `.sp-herd`, `.sp-input--code`.
+- **R3.5** Carson: "create a skill or knowledgebase … to understand if users are just having issues, or if the system needs
+  fixing." Recommendation taken: a tracked knowledge-base document plus a thin skill that loads it (a skill alone would go stale
+  and cannot be read by Carson or an ops agent; a document alone does not trigger). `temp/docs/southpoll-knowledge-base.md`
+  (association facts pulled from southpoll.com via the WP REST API on 2026-12-12, roles, screens, lifecycle, e-mails, cron, 15
+  member journeys with usual causes, 15 "expected, not a bug" items, the user / data / configuration / code / feature triage tree,
+  numbers) and `.claude/skills/southpoll-context/SKILL.md`; `feedback-round` step 2 now routes through it.
+- Suites extended: auth §3/§4 (validation, full application), cron (classification, e-mail body, slot math, defaults, data step),
+  farms (herd letters saved / refused), admin (registry user block, drawer field, PATCH, CSV). Fixes along the way: slot-math
+  assertion (5 days, not 6), Local `sp_db_version` reset to 0.5.3 to exercise the data step, `sp-integrations.php setting` with
+  no value wrote an empty string (restored).
+- Closed 2026-12-14: lint clean; auth 40 / render 44 / payments 53 / cron 52 / farms 102 / listings 125 / admin 186, 0 failed;
+  contrast `--shipped` all pass. `SP_VERSION` 0.3.4 / `SP_DB_VERSION` 0.5.4. Committed; `/wpe-rollout` next. 0.3.4 supersedes the
+  never-pushed 0.3.3 (grace window, deadline 12-15). After the push Carson creates the registry office login.
+
 ## 2026-12-12 — Session 16c: thread persisted for a fresh start; deployment rethink opened
 - Carson: "store your history into persistent context … so I can clear this thread." Wrote `temp/16-session-handoff-2026-12-12.md` (state table, decisions, open items, first actions); staff/member how-tos moved into the tracked `temp/docs/` (`kathy-howto-create-listing-for-member.md`, `kathy-howto-claims-and-offline-member.md`, `member-howto-auto-renew.md`; `temp/feedback/` stays git-ignored: member data); todo refreshed; CLAUDE.md "read first" points at the hand-off.
 - Carson: Claude's files must never reach the WP Engine server → rethink deployment. Today the only barrier is `.wpe-push-ignore` (verified: `/temp/`, `/CLAUDE.md`, the mail guard all 404 on production; `/.claude/` answers 403 like any dot-path). Options written up in the hand-off §Deployment rethink: (A) move `temp/`, `.claude/`, `CLAUDE.md` out of the web root to `app/` so Local's push cannot see them; (B) deploy from GitHub Actions with WP Engine's official action, `SRC_PATH` = the plugin folder only, no Local Connect; (C) WP Engine git push with a deploy branch holding only the plugin. Recommendation: A now (zero risk, one afternoon incl. repo-root move), B as the next release path. Todo added. Also: feedback round 3 to collect.

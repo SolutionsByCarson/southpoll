@@ -51,12 +51,20 @@ $check( 'verified buyer can view contact info + favorites', $ctx->can( 'view_con
 echo "\n== 3. Validation errors ==\n";
 $dup = $accounts->register( [ 'first_name' => '', 'last_name' => 'X', 'email' => "sp-buyer-$stamp@example.test", 'password' => 'short', 'account_type' => 'member', 'farm_name' => '', 'agree' => '' ] );
 $check( 'duplicate/short/missing rejected', is_wp_error( $dup ) && count( $dup->get_error_codes() ) >= 4, is_wp_error( $dup ) ? implode( ',', $dup->get_error_codes() ) : 'no error' );
+$check( 'R3.4 member sign-up requires phone, address, city, state, ZIP and a herd-letter choice', is_wp_error( $dup ) && 6 === count( array_intersect( [ 'phone', 'address1', 'city', 'state', 'zip', 'herd_letters' ], $dup->get_error_codes() ) ), is_wp_error( $dup ) ? implode( ',', $dup->get_error_codes() ) : 'no error' );
+$bad_herd = $accounts->register( [ 'first_name' => 'Bad', 'last_name' => 'Herd', 'email' => "sp-badherd-$stamp@example.test", 'password' => 'correct-horse-9', 'password_confirm' => 'correct-horse-9', 'account_type' => 'member', 'farm_name' => 'Bad Herd Ranch', 'phone' => '8165550100', 'address1' => '1 Lane', 'city' => 'Kearney', 'state' => 'MO', 'zip' => '64060', 'herd_1' => 'A', 'herd_2' => 'TOOLONG7', 'agree' => '1' ] );
+$check( 'R3.4 herd letters outside 2–6 characters are refused (nothing created)', is_wp_error( $bad_herd ) && [ 'herd_letters' ] === $bad_herd->get_error_codes() && ! email_exists( "sp-badherd-$stamp@example.test" ), is_wp_error( $bad_herd ) ? implode( ',', $bad_herd->get_error_codes() ) : 'created' );
+$check( 'R3.4 buyer sign-up still needs none of the farm fields', ! is_wp_error( $accounts->register( [ 'first_name' => 'Free', 'last_name' => 'Buyer', 'email' => "sp-buyer2-$stamp@example.test", 'password' => 'correct-horse-9', 'password_confirm' => 'correct-horse-9', 'account_type' => 'buyer', 'agree' => '1' ] ) ) );
 
 echo "\n== 4. Register a member (farm shell) ==\n";
-$owner = $accounts->register( [ 'first_name' => 'Test', 'last_name' => 'Owner', 'email' => "sp-owner-$stamp@example.test", 'password' => 'correct-horse-9', 'password_confirm' => 'correct-horse-9', 'account_type' => 'member', 'farm_name' => 'Test Ranch ' . $stamp, 'state' => 'mo', 'agree' => '1' ] );
+$owner = $accounts->register( [ 'first_name' => 'Test', 'last_name' => 'Owner', 'email' => "sp-owner-$stamp@example.test", 'password' => 'correct-horse-9', 'password_confirm' => 'correct-horse-9', 'account_type' => 'member', 'farm_name' => 'Test Ranch ' . $stamp, 'phone' => '(816) 629-8010', 'address1' => '123 Pasture Ln', 'city' => 'Kearney', 'state' => 'mo', 'zip' => '64060', 'breeder_number' => 'SP-' . $stamp, 'herd_1' => 'abc', 'herd_2' => 'b-a-c', 'herd_3' => 'CAB', 'agree' => '1' ] );
 $check( 'owner created', $owner instanceof WP_User, is_wp_error( $owner ) ? $owner->get_error_message() : "user #{$owner->ID}" );
 $farm = $farms->find_by_owner( $owner->ID );
 $check( 'farm shell created with slug + state', $farm && str_starts_with( $farm->slug, 'test-ranch' ) && 'MO' === $farm->state, $farm ? "#{$farm->id} {$farm->slug} {$farm->state}" : 'none' );
+$check( 'R3.4 farm page pre-populated from the application (address, city, ZIP, phone, e-mail, owner name, breeder #, herd letters)', $farm && '123 Pasture Ln' === $farm->address1 && 'Kearney' === $farm->city && '64060' === $farm->zip && '816-629-8010' === $farm->phone && "sp-owner-$stamp@example.test" === $farm->email && 'Test Owner' === $farm->owner_name && 'SP-' . $stamp === $farm->breeder_number && 'ABC, BAC, CAB' === $farm->herd_letters, $farm ? "{$farm->address1} | {$farm->city} {$farm->zip} | {$farm->phone} | {$farm->herd_letters}" : 'none' );
+$om0 = $members->find_by_user( $owner->ID );
+$check( 'R3.4 member profile pre-populated (address, city, state, ZIP, phone)', $om0 && '123 Pasture Ln' === $om0->address1 && 'Kearney' === $om0->city && 'MO' === $om0->state && '64060' === $om0->zip && '816-629-8010' === $om0->phone, $om0 ? "{$om0->address1} {$om0->city} {$om0->state} {$om0->zip} {$om0->phone}" : 'none' );
+$check( 'R3.4 office "new account" e-mail carries the herd letters and address', (bool) array_filter( $sent, fn( $e ) => 'admin.new_account' === $e['key'] ) );
 $fu = $fusers->for_user( $owner->ID );
 $check( 'owner row in sp_farm_users', $fu && 'owner' === $fu->role );
 $ms = $mships->for_farm( (int) $farm->id );

@@ -16,7 +16,7 @@ use WP_Error;
 
 final class FarmEditor {
 
-	public const TEXT_FIELDS = [ 'name', 'slogan', 'breeder_number', 'address1', 'city', 'state', 'zip', 'phone', 'email', 'website', 'owner_name' ];
+	public const TEXT_FIELDS = [ 'name', 'slogan', 'breeder_number', 'herd_letters', 'address1', 'city', 'state', 'zip', 'phone', 'email', 'website', 'owner_name' ];
 
 	public function __construct( private FarmRepository $farms, private Offerings $offerings, private FarmMetaRepository $meta, private Logger $logger ) {}
 
@@ -69,8 +69,14 @@ final class FarmEditor {
 		if ( isset( $data['zip'] ) && '' !== $data['zip'] && ! preg_match( '/^\d{5}(-\d{4})?$/', $data['zip'] ) ) {
 			$errors->add( 'zip', __( 'Please enter a 5-digit ZIP code.', 'southpoll-membership' ) );
 		}
-		if ( isset( $data['breeder_number'] ) && ! $owner_rights ) {
-			unset( $data['breeder_number'] ); // registry data: owner only
+		if ( ! $owner_rights ) {
+			unset( $data['breeder_number'], $data['herd_letters'] ); // registry data: owner only
+		}
+		if ( isset( $data['herd_letters'] ) && '' !== $data['herd_letters'] ) {
+			$choices = Str::herd_letter_choices( $data['herd_letters'] );
+			if ( ! $choices || count( array_filter( $choices, [ Str::class, 'herd_letters_valid' ] ) ) !== count( $choices ) ) {
+				$errors->add( 'herd_letters', __( 'Herd letters are 2–6 letters or numbers per choice, for example ABC, BAC, CAB.', 'southpoll-membership' ) );
+			}
 		}
 		if ( array_key_exists( 'about', $in ) ) {
 			$data['about'] = wp_kses_post( (string) $in['about'] );

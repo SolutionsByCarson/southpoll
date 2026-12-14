@@ -17,7 +17,9 @@ Read `CLAUDE.md` (web root) first if this session has not; it names the docs, ru
 Create the file with: the date range and CSV name; a table with one row per item — `id`, who, screen, expected, actual,
 severity (blocker / high / normal / low / idea), decision (fix now / next round / won't / needs Carson), step id `R<n>.<k>`;
 then a "Decisions" list (reversible, say so if wrong) and a "Progress log" like `08-soft-launch-plan.md` §3.
-Group duplicates. Check `temp/10-code-review.md` residuals and `temp/07-open-questions.md` before calling anything new.
+Group duplicates. Load `/southpoll-context` (reads `temp/docs/southpoll-knowledge-base.md`) and classify every item as user / data /
+configuration / code / feature with its evidence before deciding; check `temp/10-code-review.md` residuals and
+`temp/07-open-questions.md` before calling anything new. Only code items become `R<n>.<k>` steps.
 Mirror the accepted steps in `temp/03-build-todo.md` under a new "Feedback round <n>" heading.
 
 ## 3. Build each accepted step on Local

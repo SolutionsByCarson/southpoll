@@ -21,7 +21,7 @@ final class DashboardPage extends AdminPage {
 	public function __construct( private AdminStatsController $stats, private FarmRepository $farms ) {}
 
 	public function render(): void {
-		$this->guard();
+		$this->guard( \SouthPoll\Membership\Core\Capabilities::CAP_VIEW );
 		$s = $this->stats->stats();
 		$c = $s['counts'];
 		$tiles = [
@@ -40,7 +40,7 @@ final class DashboardPage extends AdminPage {
 			[ 'label' => __( 'Favorites / saved searches', 'southpoll-membership' ), 'value' => $c['favorites'], 'sub' => sprintf( /* translators: %d: count */ __( '%d saved searches', 'southpoll-membership' ), $c['saved_searches'] ) ],
 			[ 'label' => __( 'Alerts queued', 'southpoll-membership' ), 'value' => $c['alerts_pending'], 'sub' => __( 'sent every 5 minutes', 'southpoll-membership' ), 'href' => StatusPage::url() ],
 		];
-		$this->open( __( 'SouthPoll Membership', 'southpoll-membership' ), '', [], '<a class="sp-btn sp-btn--outline sp-btn--sm" href="' . esc_url( ImportExportPage::url() ) . '">' . esc_html__( 'Import / Export', 'southpoll-membership' ) . '</a> <a class="sp-btn sp-btn--ghost sp-btn--sm" href="' . esc_url( StatusPage::url() ) . '">' . esc_html__( 'Status', 'southpoll-membership' ) . '</a>' );
+		$this->open( __( 'SouthPoll Membership', 'southpoll-membership' ), '', [], $this->can_manage() ? '<a class="sp-btn sp-btn--outline sp-btn--sm" href="' . esc_url( ImportExportPage::url() ) . '">' . esc_html__( 'Import / Export', 'southpoll-membership' ) . '</a> <a class="sp-btn sp-btn--ghost sp-btn--sm" href="' . esc_url( StatusPage::url() ) . '">' . esc_html__( 'Status', 'southpoll-membership' ) . '</a>' : '' );
 		?>
 		<div class="sp-grid sp-grid--stats sp-admin__stats">
 			<?php foreach ( $tiles as $t ) : ?>

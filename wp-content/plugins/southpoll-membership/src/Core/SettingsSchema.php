@@ -73,11 +73,11 @@ final class SettingsSchema {
 				],
 			],
 			'registry'    => [
-				'title'  => __( 'Cattle registry digest', 'southpoll-membership' ),
+				'title'  => __( 'Cattle registry weekly summary', 'southpoll-membership' ),
 				'fields' => [
-					'registry_digest_enabled'    => [ 'label' => __( 'Send the registry digest', 'southpoll-membership' ), 'type' => 'toggle', 'help' => __( 'One email per run listing the members to ADD to the cattle registry (memberships that became active since the previous digest) and to REMOVE (memberships that expired or were cancelled), with a CSV attached.', 'southpoll-membership' ) ],
+					'registry_digest_enabled'    => [ 'label' => __( 'Send the registry summary', 'southpoll-membership' ), 'type' => 'toggle', 'help' => __( 'One e-mail per run (Mondays 08:00 by default) listing the members to ADD to the cattle registry — new and returning members separately, each with name, e-mail, phone, farm, herd letters and a link to their record — and the members to REMOVE (memberships that expired or were cancelled), with a CSV attached. Weeks without changes send nothing unless the switch below is on.', 'southpoll-membership' ) ],
 					'registry_digest_emails'     => [ 'label' => __( 'Digest recipients (comma-separated)', 'southpoll-membership' ), 'type' => 'email_list' ],
-					'registry_digest_days'       => [ 'label' => __( 'Days (comma-separated: mon, tue, wed, thu, fri, sat, sun)', 'southpoll-membership' ), 'type' => 'days' ],
+					'registry_digest_days'       => [ 'label' => __( 'Days (comma-separated: mon, tue, wed, thu, fri, sat, sun)', 'southpoll-membership' ), 'type' => 'days', 'help' => __( 'Monday only = one weekly summary. A missed run catches up: the next one covers everything since the last e-mail.', 'southpoll-membership' ) ],
 					'registry_digest_time'       => [ 'label' => __( 'Time (site time, HH:MM)', 'southpoll-membership' ), 'type' => 'time' ],
 					'registry_digest_send_empty' => [ 'label' => __( 'Also send when there is nothing to add or remove', 'southpoll-membership' ), 'type' => 'toggle' ],
 				],

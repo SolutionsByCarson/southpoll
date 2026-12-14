@@ -49,7 +49,7 @@ final class AdminTables {
 			LEFT JOIN {$ms} ms ON ms.farm_id = f.id
 			LEFT JOIN {$wpdb->usermeta} um ON um.user_id = u.ID AND um.meta_key = %s";
 		$params  = [ $capkey ];
-		$role_sql = "CASE WHEN fu.role = 'owner' THEN 'owner' WHEN fu.role = 'manager' THEN 'manager' WHEN (um.meta_value LIKE '%administrator%' OR um.meta_value LIKE '%editor%') THEN 'staff' ELSE 'buyer' END";
+		$role_sql = "CASE WHEN fu.role = 'owner' THEN 'owner' WHEN fu.role = 'manager' THEN 'manager' WHEN (um.meta_value LIKE '%administrator%' OR um.meta_value LIKE '%editor%') THEN 'staff' WHEN um.meta_value LIKE '%%sp_registry%%' THEN 'registry' ELSE 'buyer' END";
 		$where   = [ '1 = 1' ];
 		$q       = trim( (string) ( $args['q'] ?? '' ) );
 		if ( '' !== $q ) {
@@ -58,7 +58,7 @@ final class AdminTables {
 			$params  = array_merge( $params, [ $like, $like, $like, $like, $like, $like, $like, $like, $like, strtoupper( $q ) ] );
 		}
 		$role = sanitize_key( (string) ( $args['role'] ?? 'all' ) );
-		if ( in_array( $role, [ 'buyer', 'owner', 'manager', 'staff' ], true ) ) {
+		if ( in_array( $role, [ 'buyer', 'owner', 'manager', 'staff', 'registry' ], true ) ) {
 			$where[]  = "({$role_sql}) = %s";
 			$params[] = $role;
 		} elseif ( 'unverified' === $role ) {

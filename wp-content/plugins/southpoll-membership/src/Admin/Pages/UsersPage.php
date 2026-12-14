@@ -19,7 +19,7 @@ final class UsersPage extends AdminPage {
 	public function __construct( private FarmRepository $farms ) {}
 
 	public function render(): void {
-		$this->guard();
+		$this->guard( \SouthPoll\Membership\Core\Capabilities::CAP_VIEW );
 		$farm_id = (int) self::get( 'farm_id' );
 		$farm    = $farm_id ? $this->farms->find( $farm_id ) : null;
 		$config  = [
@@ -32,11 +32,11 @@ final class UsersPage extends AdminPage {
 			'exportUrl' => self::export_url( 'users' ),
 			'openParam' => 'user',
 		];
-		$this->open( __( 'Users', 'southpoll-membership' ), 'spAdminTable', $config, '<a class="sp-btn sp-btn--outline sp-btn--sm" :href="exportUrl()">' . esc_html__( 'Export CSV', 'southpoll-membership' ) . '</a> <a class="sp-btn sp-btn--ghost sp-btn--sm" href="' . esc_url( admin_url( 'user-new.php' ) ) . '">' . esc_html__( 'Add staff user', 'southpoll-membership' ) . '</a>' );
+		$this->open( __( 'Users', 'southpoll-membership' ), 'spAdminTable', $config, $this->can_manage() ? '<a class="sp-btn sp-btn--outline sp-btn--sm" :href="exportUrl()">' . esc_html__( 'Export CSV', 'southpoll-membership' ) . '</a> <a class="sp-btn sp-btn--ghost sp-btn--sm" href="' . esc_url( admin_url( 'user-new.php' ) ) . '">' . esc_html__( 'Add staff user', 'southpoll-membership' ) . '</a>' : '' );
 		?>
 		<div class="sp-admin__toolbar">
 			<?php $this->search_box( __( 'Search name, email, phone, farm, city…', 'southpoll-membership' ) ); ?>
-			<?php $this->filter_select( 'role', __( 'Role', 'southpoll-membership' ), [ 'all' => __( 'All accounts', 'southpoll-membership' ), 'members' => __( 'Member profiles', 'southpoll-membership' ), 'buyer' => __( 'Buyers', 'southpoll-membership' ), 'owner' => __( 'Farm owners', 'southpoll-membership' ), 'manager' => __( 'Account managers', 'southpoll-membership' ), 'staff' => __( 'Staff', 'southpoll-membership' ), 'unverified' => __( 'Unverified email', 'southpoll-membership' ), 'suspended' => __( 'Suspended', 'southpoll-membership' ) ] ); ?>
+			<?php $this->filter_select( 'role', __( 'Role', 'southpoll-membership' ), [ 'all' => __( 'All accounts', 'southpoll-membership' ), 'members' => __( 'Member profiles', 'southpoll-membership' ), 'buyer' => __( 'Buyers', 'southpoll-membership' ), 'owner' => __( 'Farm owners', 'southpoll-membership' ), 'manager' => __( 'Account managers', 'southpoll-membership' ), 'staff' => __( 'Staff', 'southpoll-membership' ), 'registry' => __( 'Registry office', 'southpoll-membership' ), 'unverified' => __( 'Unverified email', 'southpoll-membership' ), 'suspended' => __( 'Suspended', 'southpoll-membership' ) ] ); ?>
 			<?php if ( $farm ) : ?>
 				<span class="sp-pill sp-pill--active" x-show="filters.farm_id"><?php echo esc_html( sprintf( /* translators: %s: farm */ __( 'Farm: %s', 'southpoll-membership' ), (string) $farm->name ) ); ?> <button type="button" class="sp-pill__x" @click="filters.farm_id = ''" aria-label="<?php esc_attr_e( 'Clear farm filter', 'southpoll-membership' ); ?>">&times;</button></span>
 			<?php endif; ?>

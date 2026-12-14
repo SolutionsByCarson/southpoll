@@ -52,7 +52,7 @@ final class MyFarm implements Section {
 		private Integrations $integrations
 	) {}
 
-	public const FIELDS = [ 'name', 'slogan', 'breeder_number', 'address1', 'city', 'state', 'zip', 'phone', 'email', 'website', 'owner_name', 'about', 'social', 'hours', 'offerings', 'meta', 'contact_form_enabled', '_contact_form_submitted', '_offerings_submitted' ];
+	public const FIELDS = [ 'name', 'slogan', 'breeder_number', 'herd_letters', 'address1', 'city', 'state', 'zip', 'phone', 'email', 'website', 'owner_name', 'about', 'social', 'hours', 'offerings', 'meta', 'contact_form_enabled', '_contact_form_submitted', '_offerings_submitted' ];
 
 	public function handle( RouteMatch $match, MemberContext $context ): void {
 		$action = isset( $_POST['sp_action'] ) ? sanitize_key( wp_unslash( $_POST['sp_action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing

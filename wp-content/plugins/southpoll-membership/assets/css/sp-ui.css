@@ -109,6 +109,10 @@
 .sp-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .sp-label { font-size: .72rem; font-weight: 700; letter-spacing: var(--sp-label-tracking); text-transform: uppercase; color: var(--sp-ink); }
 .sp-req { color: var(--sp-maroon); }
+/* Herd-letter choices (R3.4): grouped fieldset on Create Account + Manage Membership; code-style inputs. */
+.sp-herd { border: 1px solid var(--sp-border); border-radius: var(--sp-radius-sm); padding: 12px 16px 4px; margin: 0 0 16px; min-width: 0; }
+.sp-herd legend { padding: 0 6px; }
+.sp-input--code { text-transform: uppercase; letter-spacing: .08em; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; }
 .sp-input, .sp-select, .sp-textarea { width: 100%; font: inherit; font-size: .95rem; color: var(--sp-ink); background: #fff; border: 1px solid var(--sp-border-strong); border-radius: var(--sp-radius-sm); padding: 10px 12px; transition: border-color var(--sp-transition), box-shadow var(--sp-transition); margin: 0; }
 .sp-input::placeholder, .sp-textarea::placeholder { color: var(--sp-muted); opacity: 1; }
 .sp-input:focus, .sp-select:focus, .sp-textarea:focus { outline: none; border-color: var(--sp-maroon); box-shadow: var(--sp-focus); }

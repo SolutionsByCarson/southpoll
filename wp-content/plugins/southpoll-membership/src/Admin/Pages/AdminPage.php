@@ -22,6 +22,11 @@ abstract class AdminPage {
 		}
 	}
 
+	/** R3.3: view-only screens (registry role) hide every write control; staff keep them. */
+	protected function can_manage(): bool {
+		return current_user_can( Capabilities::CAP_MANAGE );
+	}
+
 	/** @param array<string, mixed> $query */
 	public static function url( array $query = [] ): string {
 		return add_query_arg( array_merge( [ 'page' => static::SLUG ], $query ), admin_url( 'admin.php' ) );

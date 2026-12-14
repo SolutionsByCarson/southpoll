@@ -84,12 +84,12 @@ final class Settings {
 			'email_window_start'             => '07:00', // site time; deferrable notices (reminders, expiries) wait for this window
 			'email_window_end'               => '20:00', // empty = until midnight; empty start = send immediately
 
-			// Registry digest (T6.8, daily since S9): who to add to / remove from the cattle registry.
+			// Registry weekly summary (T6.8; daily since S9, weekly on Monday since round 3 / R3.1, Carson 2026-12-12).
 			'registry_digest_enabled'        => true,
 			'registry_digest_emails'         => [ 'registry@southpoll.com' ],
-			'registry_digest_days'           => 'mon,tue,wed,thu,fri,sat,sun', // daily (Carson, 2026-11-18, S9); was mon,thu
+			'registry_digest_days'           => 'mon', // Monday 08:00 (R3.1); was daily (S9), before that mon,thu
 			'registry_digest_time'           => '08:00',
-			'registry_digest_send_empty'     => false, // quiet days are skipped (Carson, 2026-11-18, S9); Kathy can switch it on
+			'registry_digest_send_empty'     => false, // weeks without changes send nothing (R3.1); the office can switch it on
 
 			// Notification defaults for new accounts (spec: always default off).
 			'default_notify_favorites'       => false,

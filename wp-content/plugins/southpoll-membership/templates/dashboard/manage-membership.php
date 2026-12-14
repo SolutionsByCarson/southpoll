@@ -13,6 +13,7 @@
  * @var array  $farm_users
  * @var object|null $owner
  * @var WP_Error|null $error
+ * @var array<string, string> $old  posted "name your farm" fields (R3.4)
  * @var \SouthPoll\Membership\Routing\Urls $urls
  * @var array  $states
  * @var \SouthPoll\Membership\Core\Settings $settings
@@ -45,11 +46,31 @@ $sp_price   = $sp_tier ? Str::money( (int) $sp_tier->price_cents, (string) $sp_t
 		</div>
 		<form method="post" class="sp-card sp-form">
 			<?php wp_nonce_field( 'sp_membership_create_farm', 'sp_nonce' ); ?><input type="hidden" name="sp_action" value="create_farm">
-			<h3 class="sp-h3"><?php esc_html_e( 'Step 1 · Name your farm', 'southpoll-membership' ); ?></h3>
-			<p class="sp-text-muted sp-text-small"><?php esc_html_e( 'Memberships belong to a farm or ranch. You can add details, photos and managers afterwards.', 'southpoll-membership' ); ?></p>
-			<div class="sp-field"><label class="sp-label" for="mm-farm"><?php esc_html_e( 'Farm / ranch name', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-farm" class="sp-input" name="farm_name" required></div>
-			<div class="sp-field"><label class="sp-label" for="mm-state"><?php esc_html_e( 'State', 'southpoll-membership' ); ?></label><select id="mm-state" class="sp-select" name="state"><option value=""><?php esc_html_e( 'Select…', 'southpoll-membership' ); ?></option><?php foreach ( $states as $abbr => $sname ) : ?><option value="<?php echo esc_attr( $abbr ); ?>"><?php echo esc_html( $sname ); ?></option><?php endforeach; ?></select></div>
-			<div class="sp-field"><label class="sp-label" for="mm-breeder"><?php esc_html_e( 'SPGCA breeder number', 'southpoll-membership' ); ?></label><input id="mm-breeder" class="sp-input" name="breeder_number" autocomplete="off"><div class="sp-help"><?php esc_html_e( 'Optional, if you already have a registry breeder number for this farm.', 'southpoll-membership' ); ?></div></div>
+			<?php $mm_old = static fn( string $k ): string => esc_attr( (string) ( $old[ $k ] ?? '' ) ); // R3.4: same application fields as Create Account ?>
+			<h3 class="sp-h3"><?php esc_html_e( 'Step 1 · Your farm (membership application)', 'southpoll-membership' ); ?></h3>
+			<p class="sp-text-muted sp-text-small"><?php esc_html_e( 'Memberships belong to a farm or ranch. This is the same information as the SPGCA membership application; it sets up your farm page and goes to the registry office. Photos, details and managers come afterwards.', 'southpoll-membership' ); ?></p>
+			<div class="sp-form__row sp-form__row--2">
+				<div class="sp-field"><label class="sp-label" for="mm-farm"><?php esc_html_e( 'Farm / ranch name', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-farm" class="sp-input" name="farm_name" value="<?php echo $mm_old( 'farm_name' ); ?>" autocomplete="organization" required></div>
+				<div class="sp-field"><label class="sp-label" for="mm-breeder"><?php esc_html_e( 'SPGCA breeder number', 'southpoll-membership' ); ?></label><input id="mm-breeder" class="sp-input" name="breeder_number" value="<?php echo $mm_old( 'breeder_number' ); ?>" autocomplete="off"><div class="sp-help"><?php esc_html_e( 'Optional, if the registry already gave your farm a breeder number.', 'southpoll-membership' ); ?></div></div>
+			</div>
+			<div class="sp-form__row sp-form__row--2">
+				<div class="sp-field"><label class="sp-label" for="mm-phone"><?php esc_html_e( 'Phone', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-phone" class="sp-input" type="tel" name="phone" value="<?php echo $mm_old( 'phone' ); ?>" autocomplete="tel" required></div>
+				<div class="sp-field"><label class="sp-label" for="mm-address1"><?php esc_html_e( 'Street / mailing address', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-address1" class="sp-input" name="address1" value="<?php echo $mm_old( 'address1' ); ?>" autocomplete="street-address" maxlength="190" required></div>
+			</div>
+			<div class="sp-form__row sp-form__row--3">
+				<div class="sp-field"><label class="sp-label" for="mm-city"><?php esc_html_e( 'City', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-city" class="sp-input" name="city" value="<?php echo $mm_old( 'city' ); ?>" autocomplete="address-level2" maxlength="100" required></div>
+				<div class="sp-field"><label class="sp-label" for="mm-state"><?php esc_html_e( 'State', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><select id="mm-state" class="sp-select" name="state" required><option value=""><?php esc_html_e( 'Select…', 'southpoll-membership' ); ?></option><?php foreach ( $states as $abbr => $sname ) : ?><option value="<?php echo esc_attr( $abbr ); ?>"<?php selected( $old['state'] ?? '', $abbr ); ?>><?php echo esc_html( $sname ); ?></option><?php endforeach; ?></select></div>
+				<div class="sp-field"><label class="sp-label" for="mm-zip"><?php esc_html_e( 'ZIP', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-zip" class="sp-input" name="zip" value="<?php echo $mm_old( 'zip' ); ?>" autocomplete="postal-code" inputmode="numeric" pattern="\d{5}(-\d{4})?" maxlength="10" required></div>
+			</div>
+			<fieldset class="sp-field sp-herd">
+				<legend class="sp-label"><?php esc_html_e( 'Herd letters — three choices, in order of preference', 'southpoll-membership' ); ?> <span class="sp-req">*</span></legend>
+				<div class="sp-help"><?php esc_html_e( '2–6 letters or numbers per choice (example: ABC, BAC, CAB). The registry assigns the first choice that is still free.', 'southpoll-membership' ); ?></div>
+				<div class="sp-form__row sp-form__row--3">
+					<div class="sp-field"><label class="sp-label" for="mm-herd-1"><?php esc_html_e( 'Choice 1', 'southpoll-membership' ); ?> <span class="sp-req">*</span></label><input id="mm-herd-1" class="sp-input sp-input--code" name="herd_1" value="<?php echo $mm_old( 'herd_1' ); ?>" minlength="2" maxlength="6" pattern="[A-Za-z0-9]{2,6}" autocapitalize="characters" autocomplete="off" required></div>
+					<div class="sp-field"><label class="sp-label" for="mm-herd-2"><?php esc_html_e( 'Choice 2', 'southpoll-membership' ); ?></label><input id="mm-herd-2" class="sp-input sp-input--code" name="herd_2" value="<?php echo $mm_old( 'herd_2' ); ?>" minlength="2" maxlength="6" pattern="[A-Za-z0-9]{2,6}" autocapitalize="characters" autocomplete="off"></div>
+					<div class="sp-field"><label class="sp-label" for="mm-herd-3"><?php esc_html_e( 'Choice 3', 'southpoll-membership' ); ?></label><input id="mm-herd-3" class="sp-input sp-input--code" name="herd_3" value="<?php echo $mm_old( 'herd_3' ); ?>" minlength="2" maxlength="6" pattern="[A-Za-z0-9]{2,6}" autocapitalize="characters" autocomplete="off"></div>
+				</div>
+			</fieldset>
 			<button class="sp-btn sp-btn--primary" type="submit"><?php esc_html_e( 'Continue to payment', 'southpoll-membership' ); ?></button>
 		</form>
 	</div>

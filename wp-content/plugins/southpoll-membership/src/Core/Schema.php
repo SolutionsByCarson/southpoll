@@ -143,6 +143,7 @@ final class Schema {
   social longtext NULL,
   hours longtext NULL,
   breeder_number varchar(50) NOT NULL DEFAULT '',
+  herd_letters varchar(60) NOT NULL DEFAULT '',
   contact_form_enabled tinyint(1) NOT NULL DEFAULT 1,
   status varchar(20) NOT NULL DEFAULT 'active',
   region varchar(20) NOT NULL DEFAULT '',

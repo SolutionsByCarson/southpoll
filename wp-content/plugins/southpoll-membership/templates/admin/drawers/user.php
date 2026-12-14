@@ -39,6 +39,7 @@ $yes   = static fn( bool $b ): string => $b ? __( 'on', 'southpoll-membership' )
 <section class="sp-drawer__panel" data-sp-panel="overview">
 	<?php if ( $u['pending_email'] ) : ?><div class="sp-alert sp-alert--info"><?php echo esc_html( sprintf( /* translators: %s: email */ __( 'Email change to %s is waiting for confirmation.', 'southpoll-membership' ), $u['pending_email'] ) ); ?></div><?php endif; ?>
 	<?php if ( ! $p ) : ?><div class="sp-alert sp-alert--info"><?php esc_html_e( 'This WordPress account has no member profile (staff or legacy user). Saving the Profile tab creates one.', 'southpoll-membership' ); ?></div><?php endif; ?>
+	<?php if ( $u['can_manage'] ) : // R3.3: the registry role reads, never acts ?>
 	<h3 class="sp-drawer__h"><?php esc_html_e( 'Account actions', 'southpoll-membership' ); ?></h3>
 	<div class="sp-drawer__actions">
 		<form data-sp-action="reset_password" data-sp-confirm="<?php echo esc_attr( sprintf( /* translators: %s: email */ __( 'Email a password reset link to %s?', 'southpoll-membership' ), $u['email'] ) ); ?>"><button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Send password reset', 'southpoll-membership' ); ?></button></form>
@@ -55,6 +56,7 @@ $yes   = static fn( bool $b ): string => $b ? __( 'on', 'southpoll-membership' )
 			<form data-sp-action="delete" data-sp-confirm="<?php esc_attr_e( 'Permanently delete this account with its favorites, saved searches and alerts? This cannot be undone.', 'southpoll-membership' ); ?>" data-sp-danger data-sp-after="close"><button class="sp-btn sp-btn--danger sp-btn--sm"><?php esc_html_e( 'Delete account', 'southpoll-membership' ); ?></button></form>
 		<?php endif; ?>
 	</div>
+	<?php endif; ?>
 
 	<?php if ( $u['farm'] ) : ?>
 		<h3 class="sp-drawer__h"><?php esc_html_e( 'Membership', 'southpoll-membership' ); ?></h3>
@@ -85,6 +87,14 @@ $yes   = static fn( bool $b ): string => $b ? __( 'on', 'southpoll-membership' )
 </section>
 
 <section class="sp-drawer__panel" data-sp-panel="profile" hidden>
+	<?php if ( ! $u['can_manage'] ) : // R3.3: read-only profile for the registry role ?>
+	<dl class="sp-dl">
+		<dt><?php esc_html_e( 'Name', 'southpoll-membership' ); ?></dt><dd><?php echo esc_html( trim( ( $p['first_name'] ?? '' ) . ' ' . ( $p['last_name'] ?? '' ) ) ?: '—' ); ?></dd>
+		<dt><?php esc_html_e( 'Email (login)', 'southpoll-membership' ); ?></dt><dd><a href="mailto:<?php echo esc_attr( $u['email'] ); ?>"><?php echo esc_html( $u['email'] ); ?></a></dd>
+		<dt><?php esc_html_e( 'Phone', 'southpoll-membership' ); ?></dt><dd><?php echo esc_html( ( $p['phone'] ?? '' ) ?: '—' ); ?></dd>
+		<dt><?php esc_html_e( 'Address', 'southpoll-membership' ); ?></dt><dd><?php echo esc_html( trim( implode( ', ', array_filter( [ $p['address1'] ?? '', $p['city'] ?? '', trim( ( $p['state'] ?? '' ) . ' ' . ( $p['zip'] ?? '' ) ) ] ) ) ) ?: '—' ); ?></dd>
+	</dl>
+	<?php else : ?>
 	<form data-sp-patch class="sp-drawer__form">
 		<div class="sp-form__row sp-form__row--2">
 			<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'First name', 'southpoll-membership' ); ?></span><input class="sp-input" name="first_name" value="<?php echo esc_attr( $p['first_name'] ?? '' ); ?>"></label>
@@ -107,6 +117,7 @@ $yes   = static fn( bool $b ): string => $b ? __( 'on', 'southpoll-membership' )
 		</div>
 		<div class="sp-form__actions"><button class="sp-btn sp-btn--primary sp-btn--sm"><?php esc_html_e( 'Save profile', 'southpoll-membership' ); ?></button></div>
 	</form>
+	<?php endif; ?>
 </section>
 
 <section class="sp-drawer__panel" data-sp-panel="farm" hidden>
@@ -116,19 +127,20 @@ $yes   = static fn( bool $b ): string => $b ? __( 'on', 'southpoll-membership' )
 			<dt><?php esc_html_e( 'Listing emails', 'southpoll-membership' ); ?></dt><dd><?php echo esc_html( $yes( $u['farm']['notify_listings'] ) ); ?></dd>
 			<dt><?php esc_html_e( 'Membership emails', 'southpoll-membership' ); ?></dt><dd><?php echo esc_html( $yes( $u['farm']['notify_membership'] ) ); ?></dd>
 		</dl>
-		<?php if ( 'manager' === $u['farm']['role'] ) : ?>
+		<?php if ( 'manager' === $u['farm']['role'] && $u['can_manage'] ) : ?>
 			<form data-sp-action="make_owner" class="sp-drawer__form" data-sp-confirm="<?php echo esc_attr( sprintf( /* translators: %s: farm */ __( 'Transfer ownership of %s to this account?', 'southpoll-membership' ), $u['farm']['name'] ) ); ?>">
 				<input type="hidden" name="farm_id" value="<?php echo (int) $u['farm']['id']; ?>">
 				<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Current owner becomes', 'southpoll-membership' ); ?></span><select class="sp-select" name="old_owner_becomes"><option value="manager"><?php esc_html_e( 'Account manager', 'southpoll-membership' ); ?></option><option value="buyer"><?php esc_html_e( 'Buyer (removed from the farm)', 'southpoll-membership' ); ?></option></select></label>
 				<button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Make farm owner', 'southpoll-membership' ); ?></button>
 			</form>
 			<form data-sp-action="detach" data-sp-confirm="<?php esc_attr_e( 'Remove this account from the farm? It becomes a buyer account.', 'southpoll-membership' ); ?>" data-sp-danger><button class="sp-btn sp-btn--outline sp-btn--sm sp-admin__danger"><?php esc_html_e( 'Remove from farm', 'southpoll-membership' ); ?></button></form>
-		<?php else : ?>
+		<?php elseif ( $u['can_manage'] ) : ?>
 			<p class="sp-help"><?php esc_html_e( 'Owners are changed from the farm record (Ownership section), which also protects the farm from deletion.', 'southpoll-membership' ); ?></p>
 		<?php endif; ?>
 	<?php else : ?>
 		<?php if ( $u['pending_invite'] ) : ?><div class="sp-alert sp-alert--info"><?php echo esc_html( sprintf( /* translators: 1: farm, 2: date */ __( 'Invited to %1$s on %2$s; not accepted yet.', 'southpoll-membership' ), $u['pending_invite']['farm'], $u['pending_invite']['invited_at'] ) ); ?></div><?php endif; ?>
 		<?php if ( 'staff' === $u['role'] ) : ?><p class="sp-help"><?php esc_html_e( 'Staff accounts manage every farm from here; attach one only if this person also owns a farm.', 'southpoll-membership' ); ?></p><?php endif; ?>
+		<?php if ( $u['can_manage'] ) : ?>
 		<form data-sp-action="attach_manager" class="sp-drawer__form">
 			<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Farm ID', 'southpoll-membership' ); ?></span><input class="sp-input sp-input--short" type="number" name="farm_id" min="1" required></label>
 			<button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Attach as account manager', 'southpoll-membership' ); ?></button>
@@ -141,5 +153,6 @@ $yes   = static fn( bool $b ): string => $b ? __( 'on', 'southpoll-membership' )
 			</div>
 			<button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Make farm owner', 'southpoll-membership' ); ?></button>
 		</form>
+		<?php endif; ?>
 	<?php endif; ?>
 </section>

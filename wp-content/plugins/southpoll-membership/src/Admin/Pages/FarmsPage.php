@@ -19,7 +19,7 @@ final class FarmsPage extends AdminPage {
 	public const SLUG = 'southpoll-farms';
 
 	public function render(): void {
-		$this->guard();
+		$this->guard( \SouthPoll\Membership\Core\Capabilities::CAP_VIEW );
 		global $wpdb;
 		$regions = $wpdb->get_col( 'SELECT DISTINCT region FROM ' . Schema::table( 'sp_farms' ) . " WHERE region <> '' ORDER BY region" ) ?: []; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$config  = [
@@ -33,7 +33,7 @@ final class FarmsPage extends AdminPage {
 			'exportUrl' => self::export_url( 'farms' ),
 			'openParam' => 'farm',
 		];
-		$this->open( __( 'Farms', 'southpoll-membership' ), 'spAdminTable', $config, '<a class="sp-btn sp-btn--outline sp-btn--sm" :href="exportUrl()">' . esc_html__( 'Export CSV', 'southpoll-membership' ) . '</a>' );
+		$this->open( __( 'Farms', 'southpoll-membership' ), 'spAdminTable', $config, $this->can_manage() ? '<a class="sp-btn sp-btn--outline sp-btn--sm" :href="exportUrl()">' . esc_html__( 'Export CSV', 'southpoll-membership' ) . '</a>' : '' );
 		?>
 		<div class="sp-admin__toolbar">
 			<?php $this->search_box( __( 'Search farm, owner, email, city, breeder #…', 'southpoll-membership' ) ); ?>
@@ -43,6 +43,7 @@ final class FarmsPage extends AdminPage {
 			<?php $this->filter_select( 'region', __( 'Region', 'southpoll-membership' ), array_combine( $regions, $regions ), __( 'Any region', 'southpoll-membership' ) ); ?>
 			<button type="button" class="sp-btn sp-btn--ghost sp-btn--sm" x-show="isFiltered" x-cloak @click="resetFilters()"><?php esc_html_e( 'Clear', 'southpoll-membership' ); ?></button>
 		</div>
+		<?php if ( $this->can_manage() ) : ?>
 		<div class="sp-admin__bulk" x-show="selected.length" x-cloak>
 			<span class="sp-admin__bulk-count" x-text="selected.length + ' <?php echo esc_js( __( 'selected', 'southpoll-membership' ) ); ?>'"></span>
 			<button type="button" class="sp-btn sp-btn--outline sp-btn--sm" :disabled="busy" @click="bulk('activate')"><?php esc_html_e( 'Set active', 'southpoll-membership' ); ?></button>
@@ -51,9 +52,10 @@ final class FarmsPage extends AdminPage {
 			<button type="button" class="sp-btn sp-btn--outline sp-btn--sm" :disabled="busy" @click="bulkPrompt('email', { title: '<?php echo esc_js( __( 'Email the selected farms', 'southpoll-membership' ) ); ?>', message: '<?php echo esc_js( __( 'Sent to each farm’s owner and managers in the branded template. Plain text; blank lines start a new paragraph.', 'southpoll-membership' ) ); ?>', confirmLabel: '<?php echo esc_js( __( 'Send', 'southpoll-membership' ) ); ?>', fields: [{ name: 'subject', label: '<?php echo esc_js( __( 'Subject', 'southpoll-membership' ) ); ?>', required: true }, { name: 'body', label: '<?php echo esc_js( __( 'Message', 'southpoll-membership' ) ); ?>', type: 'textarea', rows: 8, required: true }] })"><?php esc_html_e( 'Email…', 'southpoll-membership' ); ?></button>
 			<button type="button" class="sp-btn sp-btn--ghost sp-btn--sm" @click="clearSelection()"><?php esc_html_e( 'Clear selection', 'southpoll-membership' ); ?></button>
 		</div>
+		<?php endif; ?>
 		<div class="sp-table-wrap"><table class="sp-table sp-admin__table">
 			<thead><tr>
-				<th class="sp-admin__check"><input type="checkbox" :checked="allSelected" @change="toggleAll()" aria-label="<?php esc_attr_e( 'Select all on this page', 'southpoll-membership' ); ?>"></th>
+				<?php if ( $this->can_manage() ) : ?><th class="sp-admin__check"><input type="checkbox" :checked="allSelected" @change="toggleAll()" aria-label="<?php esc_attr_e( 'Select all on this page', 'southpoll-membership' ); ?>"></th><?php endif; ?>
 				<?php $this->th( 'name', __( 'Farm', 'southpoll-membership' ) ); ?>
 				<?php $this->th( 'owner', __( 'Owner', 'southpoll-membership' ) ); ?>
 				<?php $this->th( 'state', __( 'Location', 'southpoll-membership' ) ); ?>
@@ -67,7 +69,7 @@ final class FarmsPage extends AdminPage {
 				<?php $this->table_states( 9 ); ?>
 				<template x-for="r in rows" :key="r.id">
 					<tr :class="{ 'is-selected': isSelected(r.id), 'is-open': drawer.id === r.id }">
-						<td><input type="checkbox" :checked="isSelected(r.id)" @change="toggle(r.id)" :aria-label="r.name"></td>
+						<?php if ( $this->can_manage() ) : ?><td><input type="checkbox" :checked="isSelected(r.id)" @change="toggle(r.id)" :aria-label="r.name"></td><?php endif; ?>
 						<td><a href="#" class="sp-admin__primary" @click.prevent="open(r.id, r.name)" x-text="r.name"></a><div class="sp-text-small sp-text-muted"><span x-text="'#' + r.id"></span><span x-show="r.breeder_number" x-text="' · ' + r.breeder_number"></span><span x-show="!r.geocoded"> · <?php esc_html_e( 'no map pin', 'southpoll-membership' ); ?></span></div></td>
 						<td><span x-text="r.owner"></span><div class="sp-text-small"><a :href="'mailto:' + r.owner_email" x-text="r.owner_email"></a></div></td>
 						<td><span x-text="r.location"></span><div class="sp-text-small sp-text-muted" x-text="r.region"></div></td>

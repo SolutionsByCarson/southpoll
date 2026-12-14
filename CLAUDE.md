@@ -21,7 +21,7 @@ needs the design or an open decision.
 - PHP is not on PATH: run scripts with `temp/scripts/wp-run.sh <script.php>` (Git Bash); plain-PHP tools use the Local
   binary path in `temp/scripts/README.md`. The site is Local by WP Engine; MySQL on port 10011.
 - Before calling a step done: `./wp-run.sh sp-plugin.php lint`, then the seven suites in order (auth → render → payments →
-  cron → phase2 → phase3 → phase4; counts as of 2026-12-03: 34 / 44 / 53 / 45 / 95 / 125 / 166; farms reads 100 once the later suites have run once on the DB), `contrast-check.php --shipped`
+  cron → phase2 → phase3 → phase4; counts as of 2026-12-14: 40 / 44 / 53 / 52 / 102 / 125 / 186), `contrast-check.php --shipped`
   after touching `sp-tokens.css`/`sp-ui.css`, `js-balance-check.php` after touching `assets/js`.
 - Verify protected screens in-process (the suites' `$render_section` / `rest_do_request`), never by forging cookies.
 - Every button WCAG AA; Alpine.js is bundled, no build step; keep `.sp-` class conventions and `sp-ui.css` tokens.
@@ -71,12 +71,12 @@ keeps a production pull from overwriting them on Local. After the push, `https:/
 ## Current production state (2026-11-19 push; verify against the Status page before relying on it)
 - Plugin `SP_VERSION` 0.3.2, schema 0.5.2 (round 2, pushed 2026-12-02 evening: Alpine JSON escaping, mail-outage handling +
   Status "Retry queued e-mails now", farm 162 repair; see `temp/11-feedback-round-2.md`). Round 1 (0.3.1 / 0.5.1) pushed
-  2026-11-25. **0.3.3 / 0.5.3 (R2.4 grace window: Settings → Memberships switch, on by default, 30 days; Carson turns it off before end-2027) built 2026-12-03 on Local, lint + seven suites green, committed; awaiting Carson's plugin-folder-only push (before 12-15). Open ops items in
+  2026-11-25. **0.3.4 / 0.5.4 built on Local (2026-12-12 → 12-14), lint + seven suites green, committed; awaiting Carson's plugin-folder-only push (before 12-15). It carries 0.3.3's R2.4 grace window (Settings → Memberships switch, on by default, 30 days; Carson turns it off before end-2027; 0.3.3 was never pushed) and round 3: weekly Monday registry summary e-mail (new / returning / remove, per-person rows with wp-admin links), view-only role `sp_registry` "SPGCA Registry Office" (Carson creates the office login after the push), comprehensive Create Account with herd letters (`sp_farms.herd_letters`); see `temp/11-feedback-round-3.md`. Open ops items in
   `temp/12-ops-handoff-2026-12-02.md`: SendGrid plan, deleted member photos (`temp/13-image-restore-plan.md`).**
   Local DB = production pull of 2026-12-02 (Stripe set to test). 1,196 users, 999 farms (876 geocoded; 118 have no usable address), 930 active
   memberships (terms from the registry export, most end 2026-12-31), 93 migrated listings with all 312 photos.
-- ON: legacy 301s, login notice, dashboard popup (version `2026-11`), feedback button (→ carson@), registry digest daily 08:00
-  Central skipping quiet days (→ registry@southpoll.com), reCAPTCHA v3, e-mail verification. Stripe live (restricted
+- ON: legacy 301s, login notice, dashboard popup (version `2026-11`), feedback button (→ carson@), registry summary e-mail weekly, Monday 08:00
+  Central, skipped on quiet weeks (→ registry@southpoll.com; daily until 0.3.4 lands), reCAPTCHA v3, e-mail verification. Stripe live (restricted
   `rk_live` key + webhook `https://southpoll.com/sp-webhook/stripe/`), Google Maps + Geocoding, WP Mail SMTP → SendGrid from
   wordpress@southpoll.com.
 - Listing classes: Bulls · Cows · Heifers · Steers · Semen (same list for farm offerings). Farm fields: Primary Forage Type,
@@ -89,5 +89,7 @@ keeps a production pull from overwriting them on Local. After the push, `https:/
   if a page is wanted again; 1 spam-review account left (`purge-spam-users.php` REVIEW list).
 
 ## Project skills
-`.claude/skills/feedback-round/SKILL.md` (triage + build loop) and `.claude/skills/wpe-rollout/SKILL.md` (release checklist).
-Invoke with `/feedback-round` and `/wpe-rollout`.
+`.claude/skills/feedback-round/SKILL.md` (triage + build loop), `.claude/skills/wpe-rollout/SKILL.md` (release checklist) and
+`.claude/skills/southpoll-context/SKILL.md` (loads `temp/docs/southpoll-knowledge-base.md`: association, site, plugin, member
+journeys, "expected, not a bug" list, user / data / configuration / code triage tree; read before judging any feedback item).
+Invoke with `/feedback-round`, `/wpe-rollout` and `/southpoll-context`.

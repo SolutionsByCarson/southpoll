@@ -5,6 +5,8 @@
  * WordPress roles only distinguish staff from everyone else:
  *   - administrator: sp_manage + sp_manage_settings + sp_manage_integrations
  *   - editor:        sp_manage (users, farms, listings, taxonomies, meta fields, analytics)
+ *   - sp_registry:   the SPGCA registry office (round 3, R3.3): sp_view = read-only wp-admin (Dashboard, Users, Farms,
+ *                    Memberships and their GET endpoints); never sp_manage, so no edits, exports or front-end staff rights
  *   - sp_buyer:      every member-area account (buyers, farm owners, account managers)
  * What a member may do (edit a farm, publish a listing, invite managers…) is computed per request
  * from farm membership state by Members\MemberContext, never stored as WP caps, so expiry takes
@@ -21,9 +23,11 @@ use SouthPoll\Membership\Members\ContextProvider;
 
 final class Capabilities implements Service {
 
-	public const ROLE_BUYER = 'sp_buyer';
+	public const ROLE_BUYER    = 'sp_buyer';
+	public const ROLE_REGISTRY = 'sp_registry';
 
 	public const CAP_MANAGE              = 'sp_manage';
+	public const CAP_VIEW                = 'sp_view';    // read-only admin screens (registry role); every sp_manage holder has it too
 	public const CAP_MANAGE_SETTINGS     = 'sp_manage_settings';
 	public const CAP_MANAGE_INTEGRATIONS = 'sp_manage_integrations';
 
@@ -47,28 +51,40 @@ final class Capabilities implements Service {
 				[ 'read' => true ]
 			);
 		}
+		if ( null === get_role( self::ROLE_REGISTRY ) ) {
+			add_role(
+				self::ROLE_REGISTRY,
+				_x( 'SPGCA Registry Office', 'user role', 'southpoll-membership' ),
+				[ 'read' => true, self::CAP_VIEW => true ]
+			);
+		}
 		$admin = get_role( 'administrator' );
 		if ( $admin ) {
-			foreach ( [ self::CAP_MANAGE, self::CAP_MANAGE_SETTINGS, self::CAP_MANAGE_INTEGRATIONS ] as $cap ) {
+			foreach ( [ self::CAP_MANAGE, self::CAP_VIEW, self::CAP_MANAGE_SETTINGS, self::CAP_MANAGE_INTEGRATIONS ] as $cap ) {
 				if ( ! $admin->has_cap( $cap ) ) {
 					$admin->add_cap( $cap );
 				}
 			}
 		}
 		$editor = get_role( 'editor' );
-		if ( $editor && ! $editor->has_cap( self::CAP_MANAGE ) ) {
-			$editor->add_cap( self::CAP_MANAGE );
+		if ( $editor ) {
+			foreach ( [ self::CAP_MANAGE, self::CAP_VIEW ] as $cap ) {
+				if ( ! $editor->has_cap( $cap ) ) {
+					$editor->add_cap( $cap );
+				}
+			}
 		}
 	}
 
 	public static function remove_roles(): void {
 		remove_role( self::ROLE_BUYER );
+		remove_role( self::ROLE_REGISTRY );
 		foreach ( [ 'administrator', 'editor' ] as $role_name ) {
 			$role = get_role( $role_name );
 			if ( ! $role ) {
 				continue;
 			}
-			foreach ( [ self::CAP_MANAGE, self::CAP_MANAGE_SETTINGS, self::CAP_MANAGE_INTEGRATIONS ] as $cap ) {
+			foreach ( [ self::CAP_MANAGE, self::CAP_VIEW, self::CAP_MANAGE_SETTINGS, self::CAP_MANAGE_INTEGRATIONS ] as $cap ) {
 				$role->remove_cap( $cap );
 			}
 		}
@@ -83,11 +99,19 @@ final class Capabilities implements Service {
 	}
 
 	/**
-	 * Can the user reach wp-admin at all? Staff, or anyone with a content role (authors, contributors…).
+	 * Viewer = anyone who may read the admin screens: staff, plus the registry role (R3.3).
+	 */
+	public static function is_viewer( int $user_id = 0 ): bool {
+		$user_id = $user_id ?: get_current_user_id();
+		return $user_id > 0 && ( user_can( $user_id, self::CAP_VIEW ) || user_can( $user_id, self::CAP_MANAGE ) );
+	}
+
+	/**
+	 * Can the user reach wp-admin at all? Staff, the registry role, or anyone with a content role (authors, contributors…).
 	 */
 	public static function can_use_wp_admin( int $user_id = 0 ): bool {
 		$user_id = $user_id ?: get_current_user_id();
-		return $user_id > 0 && ( user_can( $user_id, self::CAP_MANAGE ) || user_can( $user_id, 'edit_posts' ) );
+		return $user_id > 0 && ( user_can( $user_id, self::CAP_MANAGE ) || user_can( $user_id, self::CAP_VIEW ) || user_can( $user_id, 'edit_posts' ) );
 	}
 
 	public function filter_admin_bar( bool $show ): bool {

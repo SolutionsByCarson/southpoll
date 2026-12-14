@@ -36,13 +36,13 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 			<?php if ( $ms ) : ?><span class="<?php echo esc_attr( $badge( $ms['status'] ) ); ?>"><?php echo esc_html( sprintf( /* translators: %s: status */ __( 'Membership: %s', 'southpoll-membership' ), $ms['status'] ) ); ?></span><?php endif; ?>
 			<a href="<?php echo esc_url( $f['url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Public page', 'southpoll-membership' ); ?></a>
 		</div>
-		<div class="sp-text-small sp-text-muted">#<?php echo (int) $f['id']; ?> · <?php echo esc_html( $farm['owner_name'] ); ?> · <?php echo esc_html( $card['location'] ?: __( 'no address', 'southpoll-membership' ) ); ?><?php echo $farm['breeder_number'] ? esc_html( ' · ' . sprintf( /* translators: %s: number */ __( 'Breeder #%s', 'southpoll-membership' ), $farm['breeder_number'] ) ) : ''; ?> · <?php echo $f['geocoded'] ? esc_html__( 'on the map', 'southpoll-membership' ) : esc_html__( 'no map pin', 'southpoll-membership' ); ?></div>
+		<div class="sp-text-small sp-text-muted">#<?php echo (int) $f['id']; ?> · <?php echo esc_html( $farm['owner_name'] ); ?> · <?php echo esc_html( $card['location'] ?: __( 'no address', 'southpoll-membership' ) ); ?><?php echo $farm['breeder_number'] ? esc_html( ' · ' . sprintf( /* translators: %s: number */ __( 'Breeder #%s', 'southpoll-membership' ), $farm['breeder_number'] ) ) : ''; ?><?php echo ! empty( $farm['herd_letters'] ) ? esc_html( ' · ' . sprintf( /* translators: %s: choices */ __( 'Herd letters %s', 'southpoll-membership' ), $farm['herd_letters'] ) ) : ''; ?> · <?php echo $f['geocoded'] ? esc_html__( 'on the map', 'southpoll-membership' ) : esc_html__( 'no map pin', 'southpoll-membership' ); ?></div>
 	</div>
 </div>
 
 <nav class="sp-drawer__tabs" role="tablist">
 	<button type="button" class="sp-drawer__tab is-active" data-sp-tab="overview"><?php esc_html_e( 'Overview', 'southpoll-membership' ); ?></button>
-	<button type="button" class="sp-drawer__tab" data-sp-tab="edit"><?php esc_html_e( 'Edit', 'southpoll-membership' ); ?></button>
+	<?php if ( $f['can_manage'] ) : // R3.3: the registry role reads, never edits ?><button type="button" class="sp-drawer__tab" data-sp-tab="edit"><?php esc_html_e( 'Edit', 'southpoll-membership' ); ?></button><?php endif; ?>
 	<button type="button" class="sp-drawer__tab" data-sp-tab="people"><?php esc_html_e( 'People', 'southpoll-membership' ); ?> (<?php echo count( $f['users'] ); ?>)</button>
 	<button type="button" class="sp-drawer__tab" data-sp-tab="membership"><?php esc_html_e( 'Membership', 'southpoll-membership' ); ?></button>
 </nav>
@@ -56,12 +56,15 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 		<?php foreach ( $f['meta'] as $row ) : ?><dt><?php echo esc_html( $row['label'] ); ?></dt><dd><?php echo esc_html( $row['value'] ); ?></dd><?php endforeach; ?>
 	</dl>
 	<div class="sp-drawer__actions">
+		<?php if ( $f['can_manage'] ) : ?>
 		<form data-sp-action="geocode"><button class="sp-btn sp-btn--outline sp-btn--sm"><?php echo $f['geocoded'] ? esc_html__( 'Re-geocode address', 'southpoll-membership' ) : esc_html__( 'Geocode address', 'southpoll-membership' ); ?></button></form>
 		<form data-sp-action="refresh_stats"><button class="sp-btn sp-btn--ghost sp-btn--sm"><?php esc_html_e( 'Recount listings', 'southpoll-membership' ); ?></button></form>
+		<?php endif; ?>
 		<a class="sp-btn sp-btn--ghost sp-btn--sm" href="<?php echo esc_url( admin_url( 'admin.php?page=southpoll-users&farm_id=' . (int) $f['id'] ) ); ?>"><?php esc_html_e( 'Users of this farm', 'southpoll-membership' ); ?></a>
 	</div>
 </section>
 
+<?php if ( $f['can_manage'] ) : ?>
 <section class="sp-drawer__panel" data-sp-panel="edit" hidden>
 	<form data-sp-patch class="sp-drawer__form">
 		<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Farm name', 'southpoll-membership' ); ?> <span class="sp-req">*</span></span><input class="sp-input" name="name" value="<?php echo esc_attr( $farm['name'] ); ?>" required></label>
@@ -70,6 +73,7 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 			<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Owner / contact name', 'southpoll-membership' ); ?></span><input class="sp-input" name="owner_name" value="<?php echo esc_attr( $farm['owner_name'] ); ?>"></label>
 			<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Breeder number', 'southpoll-membership' ); ?></span><input class="sp-input" name="breeder_number" value="<?php echo esc_attr( $farm['breeder_number'] ); ?>"></label>
 		</div>
+		<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Herd letters requested (up to three, 2–6 letters/numbers each)', 'southpoll-membership' ); ?></span><input class="sp-input" name="herd_letters" value="<?php echo esc_attr( (string) ( $farm['herd_letters'] ?? '' ) ); ?>" maxlength="60" placeholder="ABC, BAC, CAB"></label>
 		<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'Street address', 'southpoll-membership' ); ?></span><input class="sp-input" name="address1" value="<?php echo esc_attr( $farm['address1'] ); ?>"></label>
 		<div class="sp-form__row sp-form__row--3">
 			<label class="sp-field"><span class="sp-label"><?php esc_html_e( 'City', 'southpoll-membership' ); ?></span><input class="sp-input" name="city" value="<?php echo esc_attr( $farm['city'] ); ?>"></label>
@@ -93,6 +97,7 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 		<div class="sp-form__actions"><button class="sp-btn sp-btn--primary sp-btn--sm"><?php esc_html_e( 'Save farm', 'southpoll-membership' ); ?></button></div>
 	</form>
 </section>
+<?php endif; ?>
 
 <section class="sp-drawer__panel" data-sp-panel="people" hidden>
 	<ul class="sp-drawer__people">
@@ -105,6 +110,7 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 			</li>
 		<?php endforeach; ?>
 	</ul>
+	<?php if ( $f['can_manage'] ) : ?>
 	<form data-sp-patch class="sp-drawer__form sp-drawer__box" data-sp-confirm="<?php esc_attr_e( 'Transfer ownership of this farm? The new owner must already have an account; the current owner is demoted as chosen.', 'southpoll-membership' ); ?>">
 		<h3 class="sp-drawer__h"><?php esc_html_e( 'Transfer ownership', 'southpoll-membership' ); ?></h3>
 		<div class="sp-form__row sp-form__row--2">
@@ -121,6 +127,7 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 		</label>
 		<button class="sp-btn sp-btn--outline sp-btn--sm"><?php esc_html_e( 'Save billing contact', 'southpoll-membership' ); ?></button>
 	</form>
+	<?php endif; ?>
 	<p class="sp-help"><?php esc_html_e( 'Managers are invited by the owner from My Farm, or attached from a user’s drawer (Farm & role).', 'southpoll-membership' ); ?></p>
 </section>
 
@@ -132,7 +139,7 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 			<dt><?php esc_html_e( 'Auto-renew', 'southpoll-membership' ); ?></dt><dd><?php echo $ms['auto_renew'] ? esc_html__( 'On', 'southpoll-membership' ) : esc_html__( 'Off', 'southpoll-membership' ); ?> · <?php echo esc_html( $ms['source'] ); ?><?php echo $ms['price_paid'] ? esc_html( ' · ' . $ms['price_paid'] ) : ''; ?></dd>
 			<?php if ( $ms['stripe_customer_id'] ) : ?><dt><?php esc_html_e( 'Stripe', 'southpoll-membership' ); ?></dt><dd><code><?php echo esc_html( $ms['stripe_customer_id'] ); ?></code> <code><?php echo esc_html( $ms['stripe_subscription_id'] ); ?></code></dd><?php endif; ?>
 		</dl>
-		<p><a class="sp-btn sp-btn--primary sp-btn--sm" href="<?php echo esc_url( $memberships_url ); ?>"><?php esc_html_e( 'Manage membership (extend, record payment, cancel)', 'southpoll-membership' ); ?></a></p>
+		<?php if ( $f['can_manage'] ) : ?><p><a class="sp-btn sp-btn--primary sp-btn--sm" href="<?php echo esc_url( $memberships_url ); ?>"><?php esc_html_e( 'Manage membership (extend, record payment, cancel)', 'southpoll-membership' ); ?></a></p><?php endif; ?>
 		<?php if ( $f['payments'] ) : ?>
 			<h3 class="sp-drawer__h"><?php esc_html_e( 'Recent payments', 'southpoll-membership' ); ?></h3>
 			<table class="sp-table sp-table--compact"><tbody><?php foreach ( $f['payments'] as $pay ) : ?><tr><td><?php echo esc_html( $pay['paid_at'] ); ?></td><td><?php echo esc_html( $pay['amount'] ); ?></td><td><?php echo esc_html( $pay['method'] ); ?></td><td><span class="<?php echo esc_attr( $badge( $pay['status'] ) ); ?>"><?php echo esc_html( $pay['status'] ); ?></span></td><td><?php echo esc_html( $pay['term'] ); ?></td></tr><?php endforeach; ?></tbody></table>
@@ -140,6 +147,6 @@ $memberships_url = admin_url( 'admin.php?page=southpoll-memberships&farm=' . (in
 		<?php if ( $ms['notes'] ) : ?><h3 class="sp-drawer__h"><?php esc_html_e( 'Notes', 'southpoll-membership' ); ?></h3><pre class="sp-drawer__notes"><?php echo esc_html( $ms['notes'] ); ?></pre><?php endif; ?>
 	<?php else : ?>
 		<p class="sp-text-muted"><?php esc_html_e( 'No membership record yet (the farm has never paid or been activated).', 'southpoll-membership' ); ?></p>
-		<p><a class="sp-btn sp-btn--primary sp-btn--sm" href="<?php echo esc_url( $memberships_url ); ?>"><?php esc_html_e( 'Activate or record a payment', 'southpoll-membership' ); ?></a></p>
+		<?php if ( $f['can_manage'] ) : ?><p><a class="sp-btn sp-btn--primary sp-btn--sm" href="<?php echo esc_url( $memberships_url ); ?>"><?php esc_html_e( 'Activate or record a payment', 'southpoll-membership' ); ?></a></p><?php endif; ?>
 	<?php endif; ?>
 </section>
