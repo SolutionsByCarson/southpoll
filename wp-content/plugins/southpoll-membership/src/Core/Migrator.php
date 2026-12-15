@@ -119,7 +119,29 @@ final class Migrator {
 			'0.5.4' => function (): void {
 				$this->weekly_registry_digest();
 			},
+			'0.5.5' => function (): void {
+				$this->release_notes_round3();
+			},
 		];
+	}
+
+	/**
+	 * Round 3 release note (Carson, 2026-12-14): the login notice and the dashboard popup thank members for their feedback, list
+	 * the user-facing changes and ask them to keep reporting. Production stores the launch copy, so the defaults alone would not
+	 * show: write the current default copy once and bump the popup version so every account sees the popup again (the dismissal
+	 * is user meta keyed by version). The enabled switches and the feedback button are left as the office set them.
+	 */
+	public function release_notes_round3(): int {
+		$defaults = Settings::defaults();
+		$stored   = (array) get_option( Settings::OPTION, [] );
+		foreach ( [ 'launch_notice_title', 'launch_notice_text', 'launch_popup_title', 'launch_popup_text', 'launch_popup_version' ] as $key ) {
+			$stored[ $key ] = $defaults[ $key ];
+		}
+		$stored['launch_notice_until'] = '';
+		update_option( Settings::OPTION, $stored, true );
+		sp_membership()->get( Settings::class )->flush();
+		$this->logger->info( 'Release-note copy written to the login notice and dashboard popup; popup version ' . $defaults['launch_popup_version'] . ' (0.5.5).' );
+		return 1;
 	}
 
 	/**

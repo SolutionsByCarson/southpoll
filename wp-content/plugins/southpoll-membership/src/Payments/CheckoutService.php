@@ -80,6 +80,16 @@ final class CheckoutService {
 			}
 		}
 
+		// R3.7 (feedback 23): a member who backs out of Stripe Checkout and starts again used to keep the first row as a second
+		// "pending" order in the payment history. Void every older unfinished Stripe checkout for this farm first; if one of them
+		// is still paid later, fulfil_session() claims and records it anyway (claim() accepts any status but succeeded/processing).
+		foreach ( $this->payments->for_farm( (int) $farm->id, 20 ) as $old ) {
+			if ( 'pending' === $old->status && 'stripe' === $old->method ) {
+				$this->payments->update( (int) $old->id, [ 'status' => 'void' ] );
+				$this->payments->append_note( $old, 'Superseded by a new checkout (not completed)' );
+			}
+		}
+
 		$payment = $this->payments->create( [
 			'membership_id' => (int) $membership->id,
 			'farm_id'       => (int) $farm->id,
@@ -158,8 +168,8 @@ final class CheckoutService {
 			return; // only the member who started the checkout may cancel it
 		}
 		if ( $payment && 'pending' === $payment->status && 'stripe' === $payment->method ) {
-			$this->payments->update( $payment_id, [ 'status' => 'failed' ] );
-			$this->payments->append_note( $payment, 'Checkout cancelled by member' );
+			$this->payments->update( $payment_id, [ 'status' => 'void' ] );
+			$this->payments->append_note( $payment, 'Checkout cancelled by member (not completed)' );
 		}
 	}
 
@@ -249,6 +259,7 @@ final class CheckoutService {
 		return match ( $type ) {
 			'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $this->on_checkout_completed( $object ),
 			'checkout.session.async_payment_failed' => $this->on_checkout_failed( $object ),
+			'checkout.session.expired'              => $this->on_checkout_expired( $object ),
 			'invoice.paid'                          => $this->on_invoice_paid( $object ),
 			'invoice.payment_failed'                => $this->on_invoice_failed( $object ),
 			'customer.subscription.updated'         => $this->on_subscription_updated( $object ),
@@ -270,6 +281,17 @@ final class CheckoutService {
 		$full = $this->stripe->retrieve_checkout_session( (string) $session['id'] );
 		$res  = $this->fulfil_session( $payment, is_wp_error( $full ) ? $session : $full );
 		return is_wp_error( $res ) ? 'error:' . $res->get_error_code() : $res['result'];
+	}
+
+	/** checkout.session.expired (24 h after creation, or earlier when Stripe expires it): the member never paid; R3.7. */
+	private function on_checkout_expired( array $session ): string {
+		$payment = $this->payments->find_by_session( (string) ( $session['id'] ?? '' ) );
+		if ( $payment && 'pending' === $payment->status ) {
+			$this->payments->update( (int) $payment->id, [ 'status' => 'void' ] );
+			$this->payments->append_note( $payment, 'Checkout expired without payment (not completed)' );
+			return 'expired';
+		}
+		return 'ignored';
 	}
 
 	private function on_checkout_failed( array $session ): string {

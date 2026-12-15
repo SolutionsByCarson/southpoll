@@ -226,6 +226,14 @@ $check( 'R3.1 defaults: Monday 08:00, quiet weeks send nothing', 'mon' === \Sout
 $mig_days = $settings_svc->get( 'registry_digest_days' ); $settings_svc->set( 'registry_digest_days', 'mon,tue,wed,thu,fri,sat,sun' ); $settings_svc->set( 'registry_digest_send_empty', true );
 $c->get( SouthPoll\Membership\Core\Migrator::class )->weekly_registry_digest();
 $check( 'R3.1 data step 0.5.4 turns a stored daily schedule into Monday-only with "send empty" off', 'mon' === $settings_svc->get( 'registry_digest_days' ) && false === (bool) $settings_svc->get( 'registry_digest_send_empty' ) );
+$stored_launch = (array) get_option( SouthPoll\Membership\Core\Settings::OPTION, [] );
+$stored_launch['launch_popup_version'] = '2026-11';
+$stored_launch['launch_popup_text']    = 'old launch copy';
+$stored_launch['launch_notice_until']  = '2026-12-01';
+update_option( SouthPoll\Membership\Core\Settings::OPTION, $stored_launch, true );
+$settings_svc->flush();
+$c->get( SouthPoll\Membership\Core\Migrator::class )->release_notes_round3();
+$check( 'Release note data step 0.5.5 rewrites the popup/notice copy, bumps the popup version to 2026-12 and clears the notice end date', '2026-12' === $settings_svc->get( 'launch_popup_version' ) && str_contains( (string) $settings_svc->get( 'launch_popup_text' ), 'herd-letter' ) && str_contains( (string) $settings_svc->get( 'launch_notice_title' ), 'Thank you' ) && '' === (string) $settings_svc->get( 'launch_notice_until' ) );
 $settings_svc->set( 'registry_digest_days', $mig_days ); $settings_svc->set( 'registry_digest_send_empty', false );
 $settings_svc->set( 'registry_digest_emails', $saved_digest ); $settings_svc->set( 'registry_digest_enabled', (bool) $saved_enabled ); update_option( SouthPoll\Membership\Memberships\RegistryDigest::OPTION_LAST, $saved_last, false );
 echo "\n== 10. R2.4 grace window: term ends → still visible 30 days, 'ended' e-mail once, expiry when the grace ends ==\n";

@@ -21,7 +21,7 @@ declare( strict_types=1 );
 defined( 'ABSPATH' ) || exit;
 
 define( 'SP_VERSION', '0.3.4' );
-define( 'SP_DB_VERSION', '0.5.4' ); // Bump whenever Core\Schema or Core\Migrator data steps change. 0.5.0 = sp_feedback (S8, 2026-11-18); 0.5.1 = phantom-renewal repair (round 1, 2026-11-25); 0.5.2 = chained-phantom repair + dead-mail re-queue (round 2, 2026-12-02); 0.5.3 = 30-day grace window on (R2.4, 2026-12-03); 0.5.4 = sp_farms.herd_letters + weekly Monday registry digest (round 3, 2026-12-12).
+define( 'SP_DB_VERSION', '0.5.5' ); // Bump whenever Core\Schema or Core\Migrator data steps change. 0.5.0 = sp_feedback (S8, 2026-11-18); 0.5.1 = phantom-renewal repair (round 1, 2026-11-25); 0.5.2 = chained-phantom repair + dead-mail re-queue (round 2, 2026-12-02); 0.5.3 = 30-day grace window on (R2.4, 2026-12-03); 0.5.4 = sp_farms.herd_letters + weekly Monday registry digest (round 3, 2026-12-12); 0.5.5 = release-note copy + popup version 2026-12 (round 3, 2026-12-14).
 define( 'SP_PLUGIN_FILE', __FILE__ );
 define( 'SP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

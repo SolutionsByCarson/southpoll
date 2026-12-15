@@ -113,15 +113,16 @@ final class Settings {
 
 			// Launch & feedback (soft launch, 2026-11-18). Off by default; switched on for the launch, see temp/08-soft-launch-plan.md.
 			'launch_notice_enabled'          => false,
-			'launch_notice_title'            => 'Welcome to the new SouthPoll.com member site',
-			'launch_notice_text'             => "Your login is the same e-mail address as before. If you have never logged in here, use \"Forgot your password?\" to set one.\nSomething not working or looks wrong? Use the Feedback button in the corner of the page and tell us.",
+			// Copy rewritten for the round-3 release (2026-12-14, data step 0.5.5 pushes it to production): thanks + what changed + keep reporting.
+			'launch_notice_title'            => "Thank you for your feedback - the site was updated in December 2026",
+			'launch_notice_text'             => "Your reports since launch shaped this update: a more complete Create Account form (farm details and herd letters), farm pages and listings that stay visible for 30 days after a membership end date while you renew, and a weekly summary to the SPGCA Registry so new and renewing members are added sooner.\nPlease keep the comments coming: use the Feedback button in the corner of the page whenever something is confusing or does not work.\nYour login is still your e-mail address. If you have never logged in here, use \"Forgot your password?\" to set a password.",
 			'launch_notice_link_label'       => '',
 			'launch_notice_link_url'         => '',
 			'launch_notice_until'            => '',
 			'launch_popup_enabled'           => false,
-			'launch_popup_title'             => 'Welcome to the new member dashboard',
-			'launch_popup_text'              => "This is the first release of the new SouthPoll.com member site. Your farm page, listings, membership and favorites are all here.\nIf anything looks wrong or does not work, please use the Feedback button at the bottom-right of the page — every message goes straight to the team.",
-			'launch_popup_version'           => '2026-11',
+			'launch_popup_title'             => "Thank you - here is what changed",
+			'launch_popup_text'              => "Your feedback since the November launch has been read and acted on. This release includes:\n- Create Account now takes the full membership application (farm name, address, phone and your herd-letter choices), so a new member's farm page is ready at once.\n- Your farm page and listings stay visible for 30 days after your membership end date while you renew.\n- The SPGCA Registry office now receives a weekly summary of membership changes every Monday, so new and renewing members are added to the registry sooner.\n- Clearer error messages, a repaired classifieds page and more reliable e-mail delivery, all from your reports.\nPlease keep telling us what you expected and what happened. The Feedback button at the bottom-right of every page goes straight to the team.",
+			'launch_popup_version'           => '2026-12',
 			'feedback_enabled'               => false,
 			'feedback_emails'                => [ 'carson@solutionsbycarson.com' ],
 			'feedback_label'                 => 'Feedback / report a problem',

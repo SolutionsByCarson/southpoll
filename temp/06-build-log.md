@@ -29,6 +29,20 @@
 - Closed 2026-12-14: lint clean; auth 40 / render 44 / payments 53 / cron 52 / farms 102 / listings 125 / admin 186, 0 failed;
   contrast `--shipped` all pass. `SP_VERSION` 0.3.4 / `SP_DB_VERSION` 0.5.4. Committed; `/wpe-rollout` next. 0.3.4 supersedes the
   never-pushed 0.3.3 (grace window, deadline 12-15). After the push Carson creates the registry office login.
+- Carson (12-14): "update the login modal / reset its view state and cookie, thank people for their input, ask them to continue,
+  note the user-facing items that changed." Built as **schema 0.5.5** `release_notes_round3()`: new default copy for
+  `launch_notice_title/text` and `launch_popup_title/text` (thanks, four changes: full Create Account with herd letters, 30-day
+  grace visibility, weekly registry summary, clearer errors / classifieds / e-mail), `launch_popup_version` 2026-11 → **2026-12**
+  (the popup dismissal is user meta keyed by version, so every account sees it once more; the login notice has no dismissal and
+  just shows the new text), `launch_notice_until` cleared. The data step writes the copy into the stored option so production
+  shows it on the first request after the push; the enabled switches stay as the office set them (both on). Cron suite: new
+  check for the step. Local DB was stopped when the suites were due; run pending (see the next entry).
+- Carson sent the Feedback CSV (ids 12–23) and Kathy's OK on the Monday summary. Triage F3.4–F3.12 in the round file: six already
+  closed by rounds 1–2 / the photo restore, three office look-ups (reset mails inside the SendGrid outage, Brian Stanton's
+  membership), one by-design reply (second owner → manager), one new fix **R3.7**: Leslie Gray's retried auto-renew checkout left
+  the abandoned attempt as a second "Pending" row. `start()` now voids older pending Stripe rows, `cancel_session()` voids,
+  `checkout.session.expired` handled, `member_status_label()` shows "Not completed". Go-live checklist:
+  `temp/17-go-live-checklist-2026-12.md`.
 
 ## 2026-12-12 — Session 16c: thread persisted for a fresh start; deployment rethink opened
 - Carson: "store your history into persistent context … so I can clear this thread." Wrote `temp/16-session-handoff-2026-12-12.md` (state table, decisions, open items, first actions); staff/member how-tos moved into the tracked `temp/docs/` (`kathy-howto-create-listing-for-member.md`, `kathy-howto-claims-and-offline-member.md`, `member-howto-auto-renew.md`; `temp/feedback/` stays git-ignored: member data); todo refreshed; CLAUDE.md "read first" points at the hand-off.

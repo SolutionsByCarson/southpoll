@@ -109,6 +109,14 @@ final class PaymentRepository {
 		};
 	}
 
+	/** Member-facing label: a voided Stripe checkout that was never paid reads "Not completed" (R3.7); everything else as status_label(). */
+	public static function member_status_label( object $payment ): string {
+		if ( 'void' === (string) $payment->status && empty( $payment->paid_at ) ) {
+			return __( 'Not completed', 'southpoll-membership' );
+		}
+		return self::status_label( (string) $payment->status );
+	}
+
 	public static function status_label( string $status ): string {
 		return match ( $status ) {
 			'pending'   => __( 'Pending', 'southpoll-membership' ),

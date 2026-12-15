@@ -116,7 +116,7 @@ changes (`registry_digest_send_empty` off). The CSV attachment carries the same 
 | New member joins online | Create Account (member) → Verify e-mail → Welcome → dashboard → My Membership → Pay by card (Stripe) → Receipt + Activated → farm appears in directory | "I registered but can't see my farm" | Membership not paid or still `pending` (check claim) → **user / data**, not code. Check Memberships for the farm. |
 | Existing member first login | "Forgot your password?" with the e-mail SPGCA has → reset link | "Site says no account with that e-mail" | Registry e-mail differs from what they typed, or one of the 37 rows with no e-mail → **data**; office updates the e-mail in Users. 72 accounts were created without passwords: expected. |
 | Verification | Verify e-mail with link; "Resend verification" on the login screen | "Never got the e-mail" | SendGrid outage/queue (Status page), spam folder, typo'd address → **configuration / user**. Round 2 added the queue retry. |
-| Pay / renew | My Membership → Stripe Checkout → return page → receipt | "Paid but still shows expired" | Webhook delay (minutes), or paid in Stripe under a different e-mail → **data**; look at Payments tab, Stripe Dashboard. Double charges were fixed pre-launch (claim lock). |
+| Pay / renew | My Membership → Stripe Checkout → return page → receipt | "Paid but still shows expired" / "it shows twice" | Webhook delay (minutes), or paid in Stripe under a different e-mail → **data**; look at Payments tab, Stripe Dashboard. Double charges were fixed pre-launch (claim lock). A backed-out Checkout attempt shows as "Not completed" (0.3.4+), never as a second charge; confirm in Stripe when a member reports two rows. |
 | Auto-renew | "Renew automatically" switch → Stripe subscription with trial to current end date | "Will I be charged now?" | No; see `member-howto-auto-renew.md` → **user**. Known: one subscription bills 2028-01-01 while term ends 2028-12-31 (hand-off 4A). |
 | Paid by check | "I paid by check / cash" claim → pending → office approves | "Still pending" | Office has not approved → **process**; Memberships → Claims. |
 | Farm page | My Farm (owner/manager), map pin from address | "Not on the map" | Address incomplete or not geocodable (118 farms have no usable address) → **data**; Status → geocode button after fixing. |
@@ -143,6 +143,8 @@ changes (`registry_digest_send_empty` off). The CSV attachment carries the same 
 - Staging (`southpollgrstg.wpenginepowered.com`) is a stale copy; any e-mail with staging links is the staging incident
   (`temp/15-staging-mail-agent-prompt.md`), not production.
 - Registry summary now arrives only on Mondays and only when something changed.
+- A "Not completed" row in a member's payment history is a Stripe Checkout they backed out of, retried or let expire; no money moved.
+- One owner per farm (D-19): a second person is added as an account manager, who can edit everything except billing and the people list.
 - Non-recurring members get reminders 30 / 7 / 1 days before the end date; auto-renewing members get **one** "your card will be
   charged" notice at the 30-day mark, nothing at 7 / 1.
 - "Membership not active" page on a direct farm URL for a lapsed farm (`noindex`), not a 404.
@@ -174,7 +176,7 @@ Record every item in `temp/11-feedback-round-<n>.md` with the classification and
 
 1,196 users · 999 farms (876 geocoded, 118 without a usable address) · 930 active memberships, most ending 2026-12-31 · 93 migrated
 listings with 312 photos · 811 memberships end 2027-01-01 after the registry term sync. Production plugin 0.3.2 / schema 0.5.2
-as of 2026-12-12; 0.3.3 (grace) and 0.3.4 (round 3) built, awaiting push.
+as of 2026-12-12; 0.3.3 (grace) and 0.3.4 / schema 0.5.5 (round 3 + release note popup `2026-12`) built, awaiting push.
 
 ## 7. Keeping this page true
 

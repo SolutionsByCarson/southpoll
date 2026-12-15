@@ -132,6 +132,18 @@ $m    = $mrepo->for_farm( $farm_id );
 $check( 'ends_at = previous end + 365', $m->ends_at === Dates::add_days( $first_end, 365 ), "{$first_end} → {$m->ends_at}" );
 $check( 'renewal emails: renewed + receipt + admin renewal', in_array( 'membership.renewed', $sent, true ) && in_array( 'admin.renewal', $sent, true ), implode( ',', $sent ) );
 
+echo "\n== 3b. R3.7 abandoned checkouts are voided, not shown as a second order (feedback 23) ==\n";
+$checkout->start( $ctx, $tier, true );
+$pa = $prepo->for_farm( $farm_id )[0];
+$checkout->start( $ctx, $tier, true );
+$pb = $prepo->for_farm( $farm_id )[0];
+$pa = $prepo->find( (int) $pa->id );
+$check( 'starting a second checkout voids the earlier unfinished one', (int) $pa->id !== (int) $pb->id && 'void' === $pa->status && 'pending' === $pb->status && str_contains( (string) $pa->notes, 'Superseded' ), "{$pa->status} / {$pb->status}" );
+$exp = [ 'id' => 'evt_exp', 'type' => 'checkout.session.expired', 'livemode' => false, 'data' => [ 'object' => [ 'id' => (string) $pb->stripe_checkout_session_id ] ] ];
+$check( 'checkout.session.expired voids the pending row', 'expired' === $webhook->process( $exp, json_encode( $exp ) ) && 'void' === $prepo->find( (int) $pb->id )->status );
+$checkout->cancel_session( (int) $pb->id, $owner_id );
+$check( 'unpaid void rows read "Not completed" for members; paid void rows keep "Void"', 'Not completed' === PaymentRepository::member_status_label( $prepo->find( (int) $pb->id ) ) && 'Void' === PaymentRepository::member_status_label( (object) [ 'status' => 'void', 'paid_at' => '2026-01-01 00:00:00' ] ) );
+
 echo "\n== 4. Auto-renew on an active membership (trial until end date) ==\n";
 $sent = []; $ctx = $ctxs->for_user( $owner_id );
 $res  = $checkout->set_auto_renew( $ctx, true );

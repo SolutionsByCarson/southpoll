@@ -5,7 +5,7 @@ and what the next session does first. Everything named below is in the repo exce
 `temp/feedback/`.
 
 ## Update 2026-12-14
-Feedback round 3 built on Local as **0.3.4 / 0.5.4** (`temp/11-feedback-round-3.md`; build log Session 17). It supersedes the
+Feedback round 3 built on Local as **0.3.4 / 0.5.5** (`temp/11-feedback-round-3.md`; build log Session 17). It supersedes the
 unpushed 0.3.3 and carries the grace window, so the 12-15 deadline now applies to the 0.3.4 push. New: `/southpoll-context` skill +
 `temp/docs/southpoll-knowledge-base.md` for triage. After the push Carson creates the "SPGCA Registry Office" login.
 

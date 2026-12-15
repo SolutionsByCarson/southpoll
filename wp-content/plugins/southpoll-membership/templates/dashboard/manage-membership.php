@@ -204,7 +204,7 @@ $sp_price   = $sp_tier ? Str::money( (int) $sp_tier->price_cents, (string) $sp_t
 						<td><?php echo esc_html( Str::money( (int) $p->amount_cents, (string) $p->currency ) ); ?></td>
 						<td><?php echo esc_html( PaymentRepository::method_label( (string) $p->method ) ); ?><?php if ( (int) $p->recurring ) : ?> <span class="sp-text-muted sp-text-small"><?php esc_html_e( '(auto)', 'southpoll-membership' ); ?></span><?php endif; ?></td>
 						<td><?php echo esc_html( $p->term_start ? Dates::display( $p->term_start ) . ' – ' . Dates::display( $p->term_end ) : '—' ); ?></td>
-						<td><span class="sp-badge sp-badge--<?php echo esc_attr( match ( (string) $p->status ) { 'succeeded' => 'success', 'pending' => 'warning', 'refunded', 'failed', 'rejected' => 'danger', default => 'muted' } ); ?>"><?php echo esc_html( PaymentRepository::status_label( (string) $p->status ) ); ?></span></td>
+						<td><span class="sp-badge sp-badge--<?php echo esc_attr( match ( (string) $p->status ) { 'succeeded' => 'success', 'pending' => 'warning', 'refunded', 'failed', 'rejected' => 'danger', default => 'muted' } ); ?>"><?php echo esc_html( PaymentRepository::member_status_label( $p ) ); ?></span></td>
 						<td class="sp-table__actions"><?php if ( ! empty( $p->receipt_url ) ) : ?><a class="sp-btn sp-btn--ghost sp-btn--sm" href="<?php echo esc_url( (string) $p->receipt_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Receipt', 'southpoll-membership' ); ?></a><?php endif; ?></td>
 					</tr>
 				<?php endforeach; ?>
