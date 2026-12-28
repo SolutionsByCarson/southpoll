@@ -1,6 +1,6 @@
 # Go-live checklist — release 0.3.4 / schema 0.5.5 (feedback round 3), December 2026
 
-**Status 2026-12-28: released.** §1–§3 done; §4 done except the Stripe webhook event, the office look-ups, the staging reply and the Feedback statuses; §5 is the watch list. Details: build log Session 18.
+**Status 2026-12-28: released.** §1–§3 done; §4 done except the Stripe webhook event, the office look-ups, the staging reply and the Feedback statuses; §5 is the watch list. Details: build log Session 18. The open §4–5 items (minus member correspondence) are written up for the ops agent in `temp/20-ops-followups-agent-prompt.md`; 0.3.5 push in `temp/19-release-0.3.5-agent-prompt.md`.
 
 Owner of each line in brackets. Tick in order. Everything Claude does is on Local or read-only over HTTPS.
 

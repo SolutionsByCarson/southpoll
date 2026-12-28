@@ -22,7 +22,9 @@
   0 URL-shaped slugs left); suites auth 40 / render 44 / payments 61 / cron 58 / farms 107 / listings 125 / admin 189, 0 failed
   (new checks: payments §3c, cron §11–12, farms R2.7 block, admin R2.9 REST). No CSS/JS touched.
 - Push prompt for the ops agent: `temp/19-release-0.3.5-agent-prompt.md`. Recommended push on/after 2027-01-02, after the
-  January 1 turnover has run on 0.3.4. Remaining manual items listed in `temp/17-go-live-checklist-2026-12.md` §4–5.
+  January 1 turnover has run on 0.3.4. Remaining manual items listed in `temp/17-go-live-checklist-2026-12.md` §4–5 and handed
+  to the ops agent as `temp/20-ops-followups-agent-prompt.md` (Stripe event, FAQ 301, Feedback statuses, read-only office
+  look-ups, photo/staging job confirmations, January 1 grace check, 0.3.5 push hand-off, January 4 summary check).
 
 ## 2026-12-28 — Session 18: release 0.3.4 / 0.5.5 live on production
 - Carson's ops agent ran `temp/18-release-0.3.4-agent-prompt.md`: WP Engine backup point `pre-0.3.4 2026-12-28` (id 1798493698,
