@@ -6,7 +6,7 @@
  *   GET   /sp/v1/admin/memberships/{farm_id}           detail + drawer html
  *   POST  /sp/v1/admin/memberships/{farm_id}/action    { action: extend|set_end|comp|cancel|auto_renew_off|note|record, days?, ends_at?, note?, reason?, method?, amount?, paid_at? }
  *   GET   /sp/v1/admin/payments                        table (+ sum)
- *   POST  /sp/v1/admin/payments/{id}/action            { action: note|refunded, note }
+ *   POST  /sp/v1/admin/payments/{id}/action            { action: note|refunded|resend_receipt|resend_confirmation, note }
  *   POST  /sp/v1/admin/claims/{id}/approve|reject      { paid_at?, note? }
  *   GET   /sp/v1/admin/tiers   POST /sp/v1/admin/tiers   PATCH /sp/v1/admin/tiers/{id}
  *
@@ -29,6 +29,7 @@ use SouthPoll\Membership\Members\ContextProvider;
 use SouthPoll\Membership\Memberships\MembershipRepository;
 use SouthPoll\Membership\Memberships\StatusEngine;
 use SouthPoll\Membership\Memberships\TierRepository;
+use SouthPoll\Membership\Payments\CheckoutService;
 use SouthPoll\Membership\Payments\OfflineClaims;
 use SouthPoll\Membership\Payments\PaymentRepository;
 use SouthPoll\Membership\Payments\StripeService;
@@ -53,6 +54,7 @@ final class AdminMembershipsController extends BaseController {
 		private FarmRepository $farms,
 		private PaymentRepository $payments,
 		private OfflineClaims $claims,
+		private CheckoutService $checkout,
 		private StripeService $stripe,
 		private Notifier $notifier,
 		private Settings $settings,
@@ -282,6 +284,27 @@ final class AdminMembershipsController extends BaseController {
 				$this->payments->update( (int) $p->id, [ 'status' => 'refunded' ] );
 				$this->payments->append_note( $this->payments->find( (int) $p->id ), 'Marked refunded by staff #' . $actor . ( $note ? ': ' . $note : '' ) . ' (refund the card in the Stripe Dashboard if applicable)' );
 				break;
+			case 'resend_receipt': // R2.9
+				$sent = $this->checkout->resend_receipt( $p );
+				if ( null === $sent ) {
+					return $this->fail( 'sp_no_receipt', __( 'Only a succeeded payment with an amount has a receipt to send.', 'southpoll-membership' ), 422 );
+				}
+				if ( ! $sent ) {
+					return $this->fail( 'sp_mail_failed', __( 'The receipt could not be e-mailed; check "E-mail sending" on the Status page.', 'southpoll-membership' ), 500 );
+				}
+				$this->payments->append_note( $p, 'Receipt re-sent by staff #' . $actor );
+				return $this->ok( [ 'ok' => true, 'message' => __( 'Receipt e-mailed to the farm\'s membership contacts.', 'southpoll-membership' ) ] );
+			case 'resend_confirmation': // R2.9
+				$farm = $this->farms->find( (int) $p->farm_id );
+				$sent = $farm ? $this->checkout->resend_confirmation( $farm ) : null;
+				if ( null === $sent ) {
+					return $this->fail( 'sp_no_confirmation', __( 'The membership is not active, so there is no confirmation to send.', 'southpoll-membership' ), 422 );
+				}
+				if ( ! $sent ) {
+					return $this->fail( 'sp_mail_failed', __( 'The confirmation could not be e-mailed; check "E-mail sending" on the Status page.', 'southpoll-membership' ), 500 );
+				}
+				$this->payments->append_note( $p, 'Activation confirmation re-sent by staff #' . $actor );
+				return $this->ok( [ 'ok' => true, 'message' => __( 'Confirmation e-mailed to the farm\'s membership contacts.', 'southpoll-membership' ) ] );
 			default:
 				return $this->fail( 'sp_bad_action', __( 'Unknown action.', 'southpoll-membership' ), 400 );
 		}

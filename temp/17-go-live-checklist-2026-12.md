@@ -41,6 +41,6 @@ Owner of each line in brackets. Tick in order. Everything Claude does is on Loca
 - [ ] Before 2026-12-31: decide the January communication (reminder e-mails already go 30/7/1 days before 2027-01-01).
 
 ## Open items carried (not in this release)
-R2.7 URL-shaped farm slugs (21 farms) · R2.8 `subscription.updated` ordering · R2.9 resend-receipt actions · R1.5 orphan feedback
-screenshots · R1.6 `/website-faq/` 301 (Carson, 301 Redirects plugin) · legacy `×` filename photo · Running Double H subscription
+~~R2.7 URL-shaped farm slugs · R2.8 `subscription.updated` ordering · R2.9 resend-receipt actions~~ (built in 0.3.5 on 2026-12-28,
+awaiting push: `temp/19-release-0.3.5-agent-prompt.md`) · R1.5 orphan feedback screenshots · R1.6 `/website-faq/` 301 (Carson, 301 Redirects plugin) · legacy `×` filename photo · Running Double H subscription
 date · deployment rethink (move `temp/` + `.claude/` out of the web root, then deploy from GitHub) — `temp/16-session-handoff-2026-12-12.md`.

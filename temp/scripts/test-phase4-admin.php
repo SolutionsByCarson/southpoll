@@ -379,6 +379,22 @@ $ctxs->forget();
 
 /* --------------------------------------------------------- 6. memberships + payments */
 echo "\n== 6. Memberships, payments, claims, tiers ==\n";
+// R2.9 staff actions on a payment row: resend receipt / confirmation (0.3.5)
+$prepo_r29 = $c->get( \SouthPoll\Membership\Payments\PaymentRepository::class );
+$succ_r29  = array_values( array_filter( $prepo_r29->for_farm( $farm_id ), fn( $p ) => 'succeeded' === $p->status && (int) $p->amount_cents > 0 ) )[0] ?? null;
+$made_r29  = false;
+if ( ! $succ_r29 ) { $succ_r29 = $prepo_r29->create( [ 'membership_id' => (int) $mrepo->for_farm( $farm_id )->id, 'farm_id' => $farm_id, 'user_id' => $owner, 'tier_id' => (int) $mrepo->for_farm( $farm_id )->tier_id, 'amount_cents' => 10000, 'currency' => 'USD', 'method' => 'check', 'status' => 'succeeded', 'paid_at' => Dates::now() ] ); $made_r29 = true; }
+$void_r29 = $prepo_r29->create( [ 'membership_id' => (int) $mrepo->for_farm( $farm_id )->id, 'farm_id' => $farm_id, 'user_id' => $owner, 'tier_id' => (int) $mrepo->for_farm( $farm_id )->tier_id, 'amount_cents' => 10000, 'method' => 'stripe', 'status' => 'void' ] );
+$sent = [];
+[ $s, $d ] = $rest( 'POST', 'admin/payments/' . (int) $succ_r29->id . '/action', [ 'action' => 'resend_receipt' ] );
+$check( 'R2.9 resend_receipt on a succeeded payment → 200, membership.receipt sent, note appended', 200 === $s && in_array( 'membership.receipt', $keys(), true ) && str_contains( (string) $prepo_r29->find( (int) $succ_r29->id )->notes, 'Receipt re-sent' ), "status=$s " . implode( ',', $keys() ) );
+$sent = [];
+[ $s, $d ] = $rest( 'POST', 'admin/payments/' . (int) $succ_r29->id . '/action', [ 'action' => 'resend_confirmation' ] );
+$check( 'R2.9 resend_confirmation on an active farm → 200, membership.activated sent', 200 === $s && in_array( 'membership.activated', $keys(), true ), "status=$s " . implode( ',', $keys() ) );
+[ $s, $d ] = $rest( 'POST', 'admin/payments/' . (int) $void_r29->id . '/action', [ 'action' => 'resend_receipt' ] );
+$check( 'R2.9 resend_receipt on a void row → 422', 422 === $s, "status=$s" );
+$wpdb->delete( "{$p}sp_payments", [ 'id' => (int) $void_r29->id ] );
+if ( $made_r29 ) { $wpdb->delete( "{$p}sp_payments", [ 'id' => (int) $succ_r29->id ] ); }
 [ $s, $d ] = $rest( 'GET', 'admin/memberships', [ 'q' => $farm->name, 'status' => 'active' ] );
 $row = null; foreach ( $d['items'] ?? [] as $it ) { if ( (int) $it['id'] === $farm_id ) { $row = $it; } }
 $check( 'memberships table row', 200 === $s && $row && 'active' === $row['status'] && true === $row['auto_renew'] && $row['owner_email'] === $owner_u->user_email );

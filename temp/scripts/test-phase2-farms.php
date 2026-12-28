@@ -418,6 +418,26 @@ if ( class_exists( \SouthPoll\Membership\Listings\ListingService::class ) ) {
 if ( $other_membership ) { $mrepo->update( (int) $other_membership->id, [ 'status' => 'active', 'expired_at' => null ] ); }
 $ctxs->forget();
 
+echo "\n== R2.7 (0.3.5): a changed farm slug keeps answering at the old address; data step 0.5.6 re-slugs URL-shaped slugs ==\n";
+$redirects_r27 = $c->get( \SouthPoll\Membership\Routing\Redirects::class );
+$old_r27       = (string) $farms->find( $farm_id )->slug;
+$farms->update( $farm_id, [ 'slug' => $old_r27 . '-renamed' ] );
+$hit_r27 = $redirects_r27->resolve_farm_slug( '/farms/' . $old_r27 . '/' );
+$check( 'renaming the slug maps old → new; the old path 301s to the new farm URL', is_array( $hit_r27 ) && 301 === $hit_r27['status'] && str_contains( $hit_r27['to'], '/farms/' . $old_r27 . '-renamed/' ), json_encode( $hit_r27 ) );
+$check( 'the legacy-redirect resolver also answers it', ( $redirects_r27->resolve( '/farms/' . $old_r27 . '/' )['rule'] ?? '' ) === 'farm-slug' );
+$farms->update( $farm_id, [ 'slug' => $old_r27 ] );
+$map_r27 = (array) get_option( \SouthPoll\Membership\Routing\Redirects::OPTION_FARM_SLUGS, [] );
+$check( 'renaming back: the live slug is not redirected, the "-renamed" slug points to it, no chain', null === $redirects_r27->resolve_farm_slug( '/farms/' . $old_r27 . '/' ) && ( $map_r27[ $old_r27 . '-renamed' ] ?? '' ) === $old_r27 && ! isset( $map_r27[ $old_r27 ] ) );
+$wpdb->update( $wpdb->prefix . 'sp_farms', [ 'slug' => 'https-www-example-test-farm-com' ], [ 'id' => $farm_id ] );
+$n_r27     = $c->get( \SouthPoll\Membership\Core\Migrator::class )->reslug_url_farms();
+$after_r27 = (string) $farms->find( $farm_id )->slug;
+$check( '0.5.6 re-slugs a URL-shaped slug from the farm name and maps the old one', $n_r27 >= 1 && str_starts_with( $after_r27, sanitize_title( (string) $farms->find( $farm_id )->name ) ) && ( ( (array) get_option( \SouthPoll\Membership\Routing\Redirects::OPTION_FARM_SLUGS, [] ) )['https-www-example-test-farm-com'] ?? '' ) === $after_r27, "n=$n_r27 after=$after_r27" );
+$check( 'second run is a no-op', 0 === $c->get( \SouthPoll\Membership\Core\Migrator::class )->reslug_url_farms() );
+$farms->update( $farm_id, [ 'slug' => $old_r27 ] );
+$map_r27 = (array) get_option( \SouthPoll\Membership\Routing\Redirects::OPTION_FARM_SLUGS, [] );
+unset( $map_r27[ $old_r27 . '-renamed' ], $map_r27['https-www-example-test-farm-com'], $map_r27[ $after_r27 ] );
+update_option( \SouthPoll\Membership\Routing\Redirects::OPTION_FARM_SLUGS, $map_r27, false );
+
 echo "\n== Summary: $pass passed, $fail failed ==\n";
 echo "Browse: " . $c->get( \SouthPoll\Membership\Routing\Urls::class )->farm( $slug ) . "  |  " . $c->get( \SouthPoll\Membership\Routing\Urls::class )->directory() . "\n";
 exit( $fail ? 1 : 0 );

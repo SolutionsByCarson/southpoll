@@ -180,5 +180,13 @@ plugin (Paul's listing #8048 exists there).
 - [x] R3.5 Knowledge base `temp/docs/southpoll-knowledge-base.md` + `/southpoll-context` skill; `/feedback-round` step 2 classifies user / data / configuration / code / feature through it. — Built 2026-12-14.
 - [x] Round closed: lint + seven suites (40 / 44 / 56 / 53 / 102 / 125 / 186) + contrast green, committed 2026-12-14.
 - [x] **Release 0.3.4 / 0.5.5** — Live 2026-12-28 (ops agent pushed plugin folder only; Claude verified ping 0.3.4, notice, assets, 301s, 404s; build log Session 18). Remaining after-push items: `temp/17-go-live-checklist-2026-12.md` §4–5.
+
+## Release 0.3.5 / 0.5.6 (built 2026-12-28, build log Session 19)
+- [x] Data step 0.5.6 `void_stale_checkouts()`: pending Stripe rows older than 24 h → void ("Not completed"). — Built + tested 2026-12-28.
+- [x] R2.7 URL-shaped farm slugs re-slugged (21) + old-slug 301 map kept on every rename (`Routing/Redirects`). — Built + tested 2026-12-28.
+- [x] R2.8 `customer.subscription.updated` before `checkout.session.completed` → deferred and applied at fulfilment. — Built + tested 2026-12-28.
+- [x] R2.9 Resend receipt / Resend confirmation (REST action + Payments tab + drawer buttons). — Built + tested 2026-12-28.
+- [x] Plugin-side staging mail guard (`*.wpenginepowered.com`, `SP_ALLOW_STAGING_MAIL`). — Built + tested 2026-12-28.
+- [ ] **Push 0.3.5** (Carson / ops agent, `temp/19-release-0.3.5-agent-prompt.md`), recommended on/after 2027-01-02; Claude verifies ping 0.3.5, `/farms/https-www-3jfarmsok-com/` → 301, schema 0.5.6.
 - [x] Carson: export SouthPoll → Feedback CSV; triage through `/southpoll-context`. — Done 2026-12-14 (`temp/feedback/2026-12-14.csv`, F3.4–F3.12).
 - [x] Kathy: confirm the Monday summary is what she wants for January. — Confirmed 2026-12-14.

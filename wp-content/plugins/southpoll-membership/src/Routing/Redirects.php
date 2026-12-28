@@ -18,10 +18,55 @@ use SouthPoll\Membership\Support\Str;
 
 final class Redirects implements Service {
 
+	/** R2.7: old farm slug → current slug, kept when a farm is renamed or re-slugged. Array<string, string>. */
+	public const OPTION_FARM_SLUGS = 'sp_farm_slug_redirects';
+
 	public function __construct( private Settings $settings, private Urls $urls ) {}
 
 	public function register(): void {
 		add_action( 'template_redirect', [ $this, 'maybe_redirect' ], 0 );
+		add_action( 'sp/farm/slug_changed', [ $this, 'remember_farm_slug' ], 10, 3 );
+	}
+
+	/** Record a farm slug change so the old address keeps working (301). Collapses chains and drops a now-live slug from the map. */
+	public function remember_farm_slug( string $old, string $new, int $farm_id = 0 ): void {
+		$old = sanitize_title( $old );
+		$new = sanitize_title( $new );
+		if ( '' === $old || '' === $new || $old === $new ) {
+			return;
+		}
+		$map = (array) get_option( self::OPTION_FARM_SLUGS, [] );
+		foreach ( $map as $from => $to ) {
+			if ( $to === $old ) {
+				$map[ $from ] = $new;
+			}
+		}
+		unset( $map[ $new ] );
+		$map[ $old ] = $new;
+		update_option( self::OPTION_FARM_SLUGS, $map, false );
+	}
+
+	/**
+	 * /farms/<old-slug>/ → 301 to the farm's current address, unless a live farm now owns that slug. Independent of the
+	 * legacy-redirects switch (these are the plugin's own URLs).
+	 *
+	 * @return array{to:string, status:int, id:int, rule:string}|null
+	 */
+	public function resolve_farm_slug( string $path ): ?array {
+		$path = '/' . trim( strtolower( rawurldecode( $path ) ), '/' ) . '/';
+		if ( ! preg_match( '#^/' . preg_quote( $this->urls->base( 'farms' ), '#' ) . '/([^/]+)/$#', $path, $m ) ) {
+			return null;
+		}
+		$map = (array) get_option( self::OPTION_FARM_SLUGS, [] );
+		$to  = $map[ $m[1] ] ?? null;
+		if ( ! is_string( $to ) || '' === $to ) {
+			return null;
+		}
+		global $wpdb;
+		if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Schema::table( 'sp_farms' ) . ' WHERE slug = %s', $m[1] ) ) > 0 ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			return null;
+		}
+		return [ 'to' => $this->urls->farm( $to ), 'status' => 301, 'id' => 0, 'rule' => 'farm-slug' ];
 	}
 
 	public function enabled(): bool {
@@ -29,11 +74,11 @@ final class Redirects implements Service {
 	}
 
 	public function maybe_redirect(): void {
-		if ( ! $this->enabled() || is_admin() ) {
+		if ( is_admin() ) {
 			return;
 		}
 		$path = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '/' ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		$hit  = $this->resolve( $path );
+		$hit  = $this->enabled() ? $this->resolve( $path ) : $this->resolve_farm_slug( $path );
 		if ( ! $hit ) {
 			return;
 		}
@@ -53,6 +98,10 @@ final class Redirects implements Service {
 		$path = '/' . trim( strtolower( rawurldecode( $path ) ), '/' ) . '/';
 		if ( '//' === $path ) {
 			$path = '/';
+		}
+		$farm_hit = $this->resolve_farm_slug( $path );
+		if ( $farm_hit ) {
+			return $farm_hit;
 		}
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, to_url, status FROM ' . Schema::table( 'sp_redirects' ) . ' WHERE from_path = %s', $path ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		if ( $row ) {

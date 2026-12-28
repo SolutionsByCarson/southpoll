@@ -1,5 +1,29 @@
 # Build Log (append-only, newest first)
 
+## 2026-12-28 — Session 19: 0.3.5 / 0.5.6 built on Local (carried backlog R2.7 / R2.8 / R2.9, stale-checkout cleanup, staging mail guard)
+- Carson: "implement all recommendations that you can from here … just cleanup, build". No member or office correspondence drafted.
+- **0.5.6 data step `void_stale_checkouts()`** (`Core/Migrator.php`): every `stripe` + `pending` payment row older than 24 h → `void`
+  with a dated note, so pre-0.3.4 abandoned checkouts (F3.12 Leslie Gray and nine others on the Local pull) read "Not completed".
+- **R2.7 `reslug_url_farms()`** (same step): the 21 farms whose slug came from their website URL are re-slugged from the farm name;
+  old → new kept in option `sp_farm_slug_redirects`. `Routing/Redirects` gains `remember_farm_slug()` (hooked to
+  `sp/farm/slug_changed`, so every future rename keeps its old address), `resolve_farm_slug()` (301, unless a live farm owns the
+  old slug) and runs it regardless of the legacy-redirects switch. Verified on Local: `/farms/https-www-3jfarmsok-com/` → 301
+  `/farms/3j-farms-ok/`.
+- **R2.8** `CheckoutService::on_subscription_updated()`: an update for a subscription we have not stored yet, whose metadata names
+  one of our pending checkouts, is parked in a transient and returns `deferred`; `fulfil_session()` applies it after storing the
+  subscription (`cancel_at_period_end` → auto-renew off + payment note). Unmatched updates still return `unknown_subscription`.
+- **R2.9** `CheckoutService::resend_receipt()` / `resend_confirmation()`; `POST admin/payments/{id}/action` actions
+  `resend_receipt` / `resend_confirmation` (422 when nothing to send, 500 when the mailer fails); buttons on the Payments tab
+  and in the membership drawer (staff only).
+- **Staging mail guard in the plugin** (`Email/Mailer.php`): `staging_blocked()` is true when the home host ends in
+  `.wpenginepowered.com` unless `SP_ALLOW_STAGING_MAIL` is defined true; `send()` returns early and a `pre_wp_mail` filter at
+  priority 0 drops core mail too. Status page shows "BLOCKED on this staging host" there. Inert on production and Local.
+- Versions: `SP_VERSION` 0.3.5, `SP_DB_VERSION` 0.5.6. Lint clean; `migrate` on Local (10 stale rows voided, 21 farms re-slugged,
+  0 URL-shaped slugs left); suites auth 40 / render 44 / payments 61 / cron 58 / farms 107 / listings 125 / admin 189, 0 failed
+  (new checks: payments §3c, cron §11–12, farms R2.7 block, admin R2.9 REST). No CSS/JS touched.
+- Push prompt for the ops agent: `temp/19-release-0.3.5-agent-prompt.md`. Recommended push on/after 2027-01-02, after the
+  January 1 turnover has run on 0.3.4. Remaining manual items listed in `temp/17-go-live-checklist-2026-12.md` §4–5.
+
 ## 2026-12-28 — Session 18: release 0.3.4 / 0.5.5 live on production
 - Carson's ops agent ran `temp/18-release-0.3.4-agent-prompt.md`: WP Engine backup point `pre-0.3.4 2026-12-28` (id 1798493698,
   14:36 MT); plugin folder synced files-only (165 files, 54 changed, 0 deletions, nothing outside

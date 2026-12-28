@@ -21,7 +21,7 @@ needs the design or an open decision.
 - PHP is not on PATH: run scripts with `temp/scripts/wp-run.sh <script.php>` (Git Bash); plain-PHP tools use the Local
   binary path in `temp/scripts/README.md`. The site is Local by WP Engine; MySQL on port 10011.
 - Before calling a step done: `./wp-run.sh sp-plugin.php lint`, then the seven suites in order (auth → render → payments →
-  cron → phase2 → phase3 → phase4; counts as of 2026-12-14: 40 / 44 / 56 / 53 / 102 / 125 / 186), `contrast-check.php --shipped`
+  cron → phase2 → phase3 → phase4; counts as of 2026-12-28: 40 / 44 / 61 / 58 / 107 / 125 / 189), `contrast-check.php --shipped`
   after touching `sp-tokens.css`/`sp-ui.css`, `js-balance-check.php` after touching `assets/js`.
 - Verify protected screens in-process (the suites' `$render_section` / `rest_do_request`), never by forging cookies.
 - Every button WCAG AA; Alpine.js is bundled, no build step; keep `.sp-` class conventions and `sp-ui.css` tokens.
@@ -78,6 +78,10 @@ keeps a production pull from overwriting them on Local. After the push, `https:/
   login page + dashboard popup (version `2026-12`). Earlier releases: round 2 (0.3.2 / 0.5.2) 2026-12-02, round 1 (0.3.1 /
   0.5.1) 2026-11-25; 0.3.3 was never pushed. Open ops items in `temp/12-ops-handoff-2026-12-02.md`: SendGrid plan, deleted member
   photos (`temp/13-image-restore-plan.md`); the Stripe webhook still needs `checkout.session.expired` added.
+  **0.3.5 / 0.5.6 built on Local 2026-12-28, lint + suites green, committed, awaiting push (recommended on/after 2027-01-02;
+  prompt `temp/19-release-0.3.5-agent-prompt.md`)**: stale pending checkouts voided, 21 URL-shaped farm slugs re-slugged with a
+  301 map (`sp_farm_slug_redirects`, kept current on every rename), deferred `customer.subscription.updated` (R2.8), staff
+  "Resend receipt / confirmation" (R2.9), plugin-side staging mail guard (`SP_ALLOW_STAGING_MAIL` to override).
   Local DB = production pull of 2026-12-02 (Stripe set to test). 1,196 users, 999 farms (876 geocoded; 118 have no usable address), 930 active
   memberships (terms from the registry export, most end 2026-12-31), 93 migrated listings with all 312 photos.
 - ON: legacy 301s, login notice, dashboard popup (version `2026-12`), feedback button (→ carson@), registry summary e-mail weekly, Monday 08:00

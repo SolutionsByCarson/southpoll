@@ -32,7 +32,31 @@ final class Mailer implements Service {
 		private Logger $logger
 	) {}
 
+	/** Hosts whose outgoing mail is dropped unless SP_ALLOW_STAGING_MAIL is defined true (WP Engine staging copies). */
+	public const STAGING_HOST_SUFFIX = '.wpenginepowered.com';
+
+	/**
+	 * True on a WP Engine staging copy: a stale clone of production once e-mailed members branded reminders with staging links
+	 * (reported as phishing, 2026-12-03). Nothing leaves such a host unless wp-config defines SP_ALLOW_STAGING_MAIL as true.
+	 */
+	public static function staging_blocked(): bool {
+		if ( defined( 'SP_ALLOW_STAGING_MAIL' ) && SP_ALLOW_STAGING_MAIL ) {
+			return false;
+		}
+		return str_ends_with( strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ), self::STAGING_HOST_SUFFIX );
+	}
+
+	/** pre_wp_mail: drop every wp_mail() on a staging host (core password resets included), not only this plugin's messages. */
+	public function block_staging_mail( $short, array $atts ) {
+		if ( null !== $short || ! self::staging_blocked() ) {
+			return $short;
+		}
+		$this->logger->info( 'Outgoing mail blocked on staging host', [ 'subject' => (string) ( $atts['subject'] ?? '' ) ] );
+		return false;
+	}
+
 	public function register(): void {
+		add_filter( 'pre_wp_mail', [ $this, 'block_staging_mail' ], 0, 2 );
 		add_filter( 'wp_mail_from', [ $this, 'from_email' ], 20 );
 		add_filter( 'wp_mail_from_name', [ $this, 'from_name' ], 20 );
 		add_action( 'wp_mail_failed', [ $this, 'on_failed' ] );
@@ -42,6 +66,10 @@ final class Mailer implements Service {
 	 * Send a message. Returns false when there is no recipient or wp_mail reports failure.
 	 */
 	public function send( Message $message ): bool {
+		if ( self::staging_blocked() ) {
+			$this->logger->info( 'Email suppressed on staging host: ' . $message->key() );
+			return false;
+		}
 		/**
 		 * Short-circuit or alter a message before sending. Return false to suppress.
 		 *

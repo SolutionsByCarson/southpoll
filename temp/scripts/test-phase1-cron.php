@@ -272,6 +272,29 @@ $settings_svc->set( 'membership_grace_days', $saved_grace ); $settings_svc->set(
 
 $engine->activate( $farm_id, $tier, [ 'source' => 'offline', 'actor' => 8 ] ); // leave the farm active for the later suites
 
+echo "\n== 11. Staging mail guard (0.3.5): nothing leaves a *.wpenginepowered.com host ==\n";
+$mailer_g = $c->get( SouthPoll\Membership\Email\Mailer::class );
+$check( 'guard is off on this host', ! SouthPoll\Membership\Email\Mailer::staging_blocked() );
+$stage_host = static fn( $url ) => 'https://southpollgrstg.wpenginepowered.com' . ( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) ?: '/' );
+add_filter( 'home_url', $stage_host, 99 );
+$sent = [];
+$ok_g = $mailer_g->send( ( new SouthPoll\Membership\Email\Messages\TestEmail() )->to( 'sp-staging-guard@example.test' )->with( [ 'sent_by' => 'suite', 'dashboard_url' => '/' ] ) );
+$check( 'Mailer::send() is suppressed on the staging host before any filter runs', SouthPoll\Membership\Email\Mailer::staging_blocked() && false === $ok_g && [] === $sent );
+$check( 'core wp_mail() is dropped too (pre_wp_mail)', false === wp_mail( 'sp-staging-guard@example.test', 'guard', 'x' ) );
+remove_filter( 'home_url', $stage_host, 99 );
+$check( 'guard releases when the host is normal again', ! SouthPoll\Membership\Email\Mailer::staging_blocked() );
+
+echo "\n== 12. Data step 0.5.6: stale pending Stripe checkouts are voided, fresh ones kept ==\n";
+$prepo_g  = $c->get( SouthPoll\Membership\Payments\PaymentRepository::class );
+$row_g    = [ 'membership_id' => (int) $mrepo->for_farm( $farm_id )->id, 'farm_id' => $farm_id, 'user_id' => $owner_id, 'tier_id' => (int) $tier->id, 'amount_cents' => 10000, 'currency' => 'USD', 'method' => 'stripe', 'status' => 'pending', 'recurring' => 0 ];
+$stale_g  = $prepo_g->create( $row_g );
+$fresh_g  = $prepo_g->create( $row_g );
+$wpdb->update( $wpdb->prefix . 'sp_payments', [ 'created_at' => Dates::add_days( $now, -2 ) ], [ 'id' => (int) $stale_g->id ] );
+$n_g = $c->get( SouthPoll\Membership\Core\Migrator::class )->void_stale_checkouts();
+$check( 'two-day-old pending row voided with a 0.5.6 note; today\'s pending row untouched', $n_g >= 1 && 'void' === $prepo_g->find( (int) $stale_g->id )->status && str_contains( (string) $prepo_g->find( (int) $stale_g->id )->notes, '0.5.6' ) && 'pending' === $prepo_g->find( (int) $fresh_g->id )->status, "n=$n_g" );
+$wpdb->delete( $wpdb->prefix . 'sp_payments', [ 'id' => (int) $stale_g->id ] );
+$wpdb->delete( $wpdb->prefix . 'sp_payments', [ 'id' => (int) $fresh_g->id ] );
+
 $restore_others();
 $unpark();
 $settings_svc->set( 'email_window_start', $saved_window );

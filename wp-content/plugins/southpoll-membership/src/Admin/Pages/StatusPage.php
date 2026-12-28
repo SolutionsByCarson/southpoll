@@ -153,6 +153,9 @@ final class StatusPage extends AdminPage {
 					<tr><td><?php esc_html_e( 'Email from', 'southpoll-membership' ); ?></td><td><?php echo esc_html( (string) $this->integrations->get( 'email.from_name' ) . ' <' . (string) $this->integrations->get( 'email.from_email' ) . '>' ); ?></td></tr>
 					<?php $sp_mail = Mailer::health(); $sp_q = sp_membership()->get( \SouthPoll\Membership\Engagement\NotificationQueue::class ); ?>
 					<tr><td><?php esc_html_e( 'E-mail sending', 'southpoll-membership' ); ?></td><td><?php
+						if ( Mailer::staging_blocked() ) {
+							echo '<strong>' . esc_html__( 'BLOCKED on this staging host', 'southpoll-membership' ) . '</strong> ' . esc_html__( '(no e-mail leaves a *.wpenginepowered.com copy unless wp-config defines SP_ALLOW_STAGING_MAIL); ', 'southpoll-membership' );
+						}
 						if ( $sp_mail['down'] ) {
 							echo '<span style="color:#a71000"><strong>' . esc_html__( 'FAILING', 'southpoll-membership' ) . '</strong> ' . esc_html( sprintf( /* translators: 1: UTC time, 2: error */ __( 'since %1$s UTC — %2$s', 'southpoll-membership' ), (string) $sp_mail['last_error']['at'], (string) $sp_mail['last_error']['error'] ) ) . '</span>';
 						} else {

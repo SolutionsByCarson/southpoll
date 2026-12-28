@@ -12,6 +12,7 @@ declare( strict_types=1 );
 
 namespace SouthPoll\Membership\Core;
 
+use SouthPoll\Membership\Routing\Redirects;
 use SouthPoll\Membership\Support\Dates;
 
 final class Migrator {
@@ -122,7 +123,60 @@ final class Migrator {
 			'0.5.5' => function (): void {
 				$this->release_notes_round3();
 			},
+			'0.5.6' => function (): void {
+				$this->void_stale_checkouts();
+				$this->reslug_url_farms();
+			},
 		];
+	}
+
+	/**
+	 * 0.5.6 (R3.7 follow-up, 2026-12-28): Stripe checkouts that were started but never finished before 0.3.4 shipped still sit as
+	 * "pending" in members' payment history (feedback 23). Stripe expires a Checkout Session after 24 hours, so anything pending
+	 * longer than a day is dead: mark it void so members read "Not completed". A late payment is still recorded — claim() accepts
+	 * void rows.
+	 */
+	public function void_stale_checkouts(): int {
+		global $wpdb;
+		$table  = Schema::table( 'sp_payments' );
+		$now    = Dates::now();
+		$cutoff = Dates::add_days( $now, -1 );
+		$note   = "\n[" . $now . '] Checkout never completed (voided by data step 0.5.6)';
+		$n      = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'void', notes = TRIM(CONCAT(COALESCE(notes, ''), %s)), updated_at = %s WHERE method = 'stripe' AND status = 'pending' AND created_at < %s", $note, $now, $cutoff ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->logger->info( "Voided {$n} stale pending Stripe checkout rows (0.5.6)." );
+		return $n;
+	}
+
+	/**
+	 * 0.5.6 (R2.7): the migration built 21 farm slugs from the farm's website URL (/farms/https-www-3jfarmsok-com/). Re-slug those
+	 * farms from their name and remember the old slug in the farm-slug redirect map, so the old address answers with a 301
+	 * (Routing\Redirects::resolve_farm_slug). Idempotent: a second run finds no URL-shaped slugs.
+	 */
+	public function reslug_url_farms(): int {
+		global $wpdb;
+		$table = Schema::table( 'sp_farms' );
+		$rows  = $wpdb->get_results( "SELECT id, name, slug FROM {$table} WHERE slug LIKE 'http-%' OR slug LIKE 'https-%' OR slug LIKE 'www-%' ORDER BY id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$map   = (array) get_option( Redirects::OPTION_FARM_SLUGS, [] );
+		$n     = 0;
+		foreach ( $rows as $row ) {
+			$base = substr( sanitize_title( (string) $row->name ) ?: 'farm', 0, 180 );
+			$try  = $base;
+			$i    = 2;
+			while ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE slug = %s AND id <> %d", $try, (int) $row->id ) ) > 0 ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$try = $base . '-' . $i++;
+			}
+			if ( $try === (string) $row->slug ) {
+				continue;
+			}
+			$wpdb->update( $table, [ 'slug' => $try ], [ 'id' => (int) $row->id ] );
+			$map[ (string) $row->slug ] = $try;
+			$n++;
+		}
+		if ( $n > 0 ) {
+			update_option( Redirects::OPTION_FARM_SLUGS, $map, false );
+		}
+		$this->logger->info( "Re-slugged {$n} URL-shaped farm slugs (0.5.6)." );
+		return $n;
 	}
 
 	/**

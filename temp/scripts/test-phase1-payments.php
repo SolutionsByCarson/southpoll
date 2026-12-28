@@ -144,6 +144,24 @@ $check( 'checkout.session.expired voids the pending row', 'expired' === $webhook
 $checkout->cancel_session( (int) $pb->id, $owner_id );
 $check( 'unpaid void rows read "Not completed" for members; paid void rows keep "Void"', 'Not completed' === PaymentRepository::member_status_label( $prepo->find( (int) $pb->id ) ) && 'Void' === PaymentRepository::member_status_label( (object) [ 'status' => 'void', 'paid_at' => '2026-01-01 00:00:00' ] ) );
 
+echo "\n== 3c. R2.8 subscription.updated before the checkout completes is deferred, then applied; R2.9 resend actions ==\n";
+$ctx = $ctxs->for_user( $owner_id );
+$checkout->start( $ctx, $tier, true );
+$pc = $prepo->for_farm( $farm_id )[0];
+$r  = $checkout->handle_event( [ 'type' => 'customer.subscription.updated', 'data' => [ 'object' => [ 'id' => 'sub_TEST1', 'status' => 'trialing', 'cancel_at_period_end' => true, 'metadata' => [ 'payment_id' => (string) $pc->id ] ] ] ] );
+$check( 'update for a not-yet-stored subscription naming our pending checkout is deferred', 'deferred' === $r, (string) $r );
+$r2 = $checkout->handle_event( [ 'type' => 'customer.subscription.updated', 'data' => [ 'object' => [ 'id' => 'sub_NOBODY', 'status' => 'active' ] ] ] );
+$check( 'update with no matching pending checkout stays unknown_subscription', 'unknown_subscription' === $r2, (string) $r2 );
+$sent = [];
+$res  = $checkout->complete_session( (string) $pc->stripe_checkout_session_id );
+$m    = $mrepo->for_farm( $farm_id );
+$check( 'fulfilment stores the subscription, then applies the deferred cancel: auto_renew off + note on the payment', ! is_wp_error( $res ) && 'auto_renew' === $res['result'] && 0 === (int) $m->auto_renew && 'sub_TEST1' === $m->stripe_subscription_id && str_contains( (string) $prepo->find( (int) $pc->id )->notes, 'R2.8' ), is_wp_error( $res ) ? $res->get_error_message() : json_encode( [ $res['result'], $m->auto_renew, $m->stripe_subscription_id ] ) );
+$sent = [];
+$check( 'R2.9 resend_receipt e-mails membership.receipt for a succeeded payment; a void row has nothing to send', null !== $checkout->resend_receipt( $pay ) && in_array( 'membership.receipt', $sent, true ) && null === $checkout->resend_receipt( $prepo->find( (int) $pb->id ) ), implode( ',', $sent ) );
+$sent = [];
+$check( 'R2.9 resend_confirmation e-mails membership.activated for an active farm', null !== $checkout->resend_confirmation( $c->get( \SouthPoll\Membership\Farms\FarmRepository::class )->find( $farm_id ) ) && in_array( 'membership.activated', $sent, true ), implode( ',', $sent ) );
+$mrepo->update( (int) $m->id, [ 'stripe_subscription_id' => '', 'auto_renew' => 0 ] ); // §4 starts without a subscription, as before
+
 echo "\n== 4. Auto-renew on an active membership (trial until end date) ==\n";
 $sent = []; $ctx = $ctxs->for_user( $owner_id );
 $res  = $checkout->set_auto_renew( $ctx, true );

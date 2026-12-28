@@ -227,7 +227,8 @@ final class CheckoutService {
 		] );
 
 		if ( $is_trial ) {
-			$this->engine->set_auto_renew( $membership, true, $sub_id );
+			$membership = $this->engine->set_auto_renew( $membership, true, $sub_id );
+			$membership = $this->apply_deferred_subscription_state( $sub_id, $membership, $payment );
 			$this->payments->update( (int) $payment->id, [ 'term_start' => $membership->starts_at, 'term_end' => $membership->ends_at ] );
 			$this->logger->info( "Auto-renew enabled for farm {$farm->id} via subscription {$sub_id} (trial until {$membership->ends_at})" );
 			return [ 'payment' => $this->payments->find( (int) $payment->id ), 'result' => 'auto_renew' ];
@@ -244,6 +245,7 @@ final class CheckoutService {
 			'paid_at'                => $now,
 		] );
 		$this->payments->update( (int) $payment->id, [ 'term_start' => $was_active ? Dates::add_days( (string) $updated->ends_at, -(int) $tier->duration_days ) : $updated->starts_at, 'term_end' => $updated->ends_at ] );
+		$updated = $this->apply_deferred_subscription_state( $sub_id, $updated, $payment );
 		$this->send_success_emails( $farm, $updated, $this->payments->find( (int) $payment->id ), $tier, $was_active, 'Card (Stripe)' );
 		return [ 'payment' => $this->payments->find( (int) $payment->id ), 'result' => 'fulfilled' ];
 	}
@@ -416,9 +418,22 @@ final class CheckoutService {
 		return 'notified';
 	}
 
+	/** Transient prefix: subscription state that arrived before the checkout that created the subscription was fulfilled (R2.8). */
+	private const DEFERRED_SUB = 'sp_sub_deferred_';
+
 	private function on_subscription_updated( array $sub ): string {
-		$membership = $this->memberships->find_by_stripe_subscription( (string) ( $sub['id'] ?? '' ) );
+		$sub_id     = (string) ( $sub['id'] ?? '' );
+		$membership = $this->memberships->find_by_stripe_subscription( $sub_id );
 		if ( ! $membership ) {
+			// R2.8 (F2.8): Stripe sends customer.subscription.updated before checkout.session.completed stores the subscription id.
+			// The session metadata names our pending payment row; park the state and apply it when that checkout is fulfilled.
+			$payment_id = (int) ( $sub['metadata']['payment_id'] ?? 0 );
+			$pending    = $payment_id > 0 ? $this->payments->find( $payment_id ) : null;
+			if ( '' !== $sub_id && $pending && in_array( (string) $pending->status, [ 'pending', 'processing' ], true ) ) {
+				set_transient( self::DEFERRED_SUB . $sub_id, [ 'status' => (string) ( $sub['status'] ?? '' ), 'cancel_at_period_end' => ! empty( $sub['cancel_at_period_end'] ) ], DAY_IN_SECONDS );
+				$this->logger->info( "customer.subscription.updated for {$sub_id} arrived before checkout #{$payment_id} completed; state deferred (R2.8)" );
+				return 'deferred';
+			}
 			return 'unknown_subscription';
 		}
 		$status = (string) ( $sub['status'] ?? '' );
@@ -494,6 +509,62 @@ final class CheckoutService {
 	}
 
 	/* ------------------------------------------------------------------ emails */
+
+	/** Apply subscription state parked by on_subscription_updated() once the checkout that created the subscription is fulfilled. */
+	private function apply_deferred_subscription_state( string $sub_id, object $membership, object $payment ): object {
+		if ( '' === $sub_id ) {
+			return $membership;
+		}
+		$state = get_transient( self::DEFERRED_SUB . $sub_id );
+		if ( ! is_array( $state ) ) {
+			return $membership;
+		}
+		delete_transient( self::DEFERRED_SUB . $sub_id );
+		if ( ! empty( $state['cancel_at_period_end'] ) && (int) $membership->auto_renew === 1 ) {
+			$membership = $this->engine->set_auto_renew( $membership, false );
+			$this->payments->append_note( $this->payments->find( (int) $payment->id ) ?? $payment, 'Auto-renew turned off: Stripe reported cancel_at_period_end before this checkout finished (R2.8)' );
+			$this->logger->info( "Deferred subscription state applied to {$sub_id}: auto-renew off" );
+		}
+		return $membership;
+	}
+
+	/**
+	 * R2.9: e-mail the receipt for a succeeded payment to the farm's membership contacts again (staff action).
+	 * Returns null when the row has no receipt to send (not succeeded, or nothing charged), otherwise the send result.
+	 */
+	public function resend_receipt( object $payment ): ?bool {
+		$farm = $this->farms->find( (int) $payment->farm_id );
+		if ( ! $farm || 'succeeded' !== (string) $payment->status || (int) $payment->amount_cents <= 0 ) {
+			return null;
+		}
+		return $this->notifier->farm_membership_contacts( $farm, ( new PaymentReceiptEmail() )->with( [
+			'farm_name'    => $farm->name,
+			'amount_cents' => (int) $payment->amount_cents,
+			'currency'     => (string) $payment->currency,
+			'method_label' => PaymentRepository::method_label( (string) $payment->method ),
+			'paid_at'      => $payment->paid_at,
+			'term_start'   => $payment->term_start,
+			'term_end'     => $payment->term_end,
+			'receipt_url'  => (string) $payment->receipt_url,
+			'reference'    => (string) ( $payment->stripe_invoice_id ?: $payment->stripe_payment_intent_id ?: ( 'Payment #' . $payment->id ) ),
+			'payments_url' => $this->urls->dashboard( 'manage-membership' ),
+		] ) );
+	}
+
+	/** R2.9: e-mail the "membership active" confirmation again. Null when the farm's membership is not active. */
+	public function resend_confirmation( object $farm ): ?bool {
+		$membership = $this->memberships->for_farm( (int) $farm->id );
+		if ( ! $membership || 'active' !== $this->engine->effective_status( $membership ) ) {
+			return null;
+		}
+		return $this->notifier->farm_membership_contacts( $farm, ( new MembershipActivatedEmail() )->with( [
+			'farm_name'  => $farm->name,
+			'ends_at'    => $membership->ends_at,
+			'is_renewal' => false,
+			'auto_renew' => (int) $membership->auto_renew === 1,
+			'cta_url'    => $this->urls->dashboard( 'my-farm' ),
+		] ) );
+	}
 
 	public function send_success_emails( object $farm, object $membership, object $payment, object $tier, bool $was_renewal, string $method_label ): void {
 		$this->notifier->farm_membership_contacts( $farm, ( new MembershipActivatedEmail() )->with( [

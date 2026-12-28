@@ -63,7 +63,9 @@ login + Create Account (`/members/login/`), verify, reset-password, invite, unsu
 edit-listing · manage-membership · account-details · my-favorites · saved-searches · help (`/members/help/`, the Help Center
 FAQ with live settings values) · checkout/{result}. Public: `/members/` directory (+ map), `/farms/{slug}/`,
 `/classifieds/`, `/classifieds/{category}/`, `/classifieds/listing/{slug}/`, `/favorites/{token}/`, `/search/{token}/`.
-Legacy `/store/{slug}/` and `/rtcl_listing/…` URLs 301 via `sp_redirects`.
+Legacy `/store/{slug}/` and `/rtcl_listing/…` URLs 301 via `sp_redirects`. Since 0.3.5 a farm whose slug changed (rename, or the
+0.5.6 re-slug of the 21 URL-shaped addresses) answers at its old `/farms/{old}/` address with a 301 (`sp_farm_slug_redirects`).
+Staff can re-send a receipt or the "membership active" confirmation from a payment row (Memberships → Payments, or the drawer).
 
 **Admin screens** (wp-admin → SouthPoll): Dashboard (stats) · Users · Farms · Listings · Memberships (tabs memberships /
 claims / tiers) · Taxonomies (listing classes: Bulls · Cows · Heifers · Steers · Semen; farm offerings use the same list) ·
@@ -141,7 +143,10 @@ changes (`registry_digest_send_empty` off). The CSV attachment carries the same 
 - Herd letters on the farm page are *requested* letters, not the registry's assigned prefix; the office assigns the final one.
 - Junior memberships are not in the plugin at all.
 - Staging (`southpollgrstg.wpenginepowered.com`) is a stale copy; any e-mail with staging links is the staging incident
-  (`temp/15-staging-mail-agent-prompt.md`), not production.
+  (`temp/15-staging-mail-agent-prompt.md`), not production. From 0.3.5 the plugin itself drops every outgoing e-mail on a
+  `*.wpenginepowered.com` host (Status shows "BLOCKED on this staging host") unless `SP_ALLOW_STAGING_MAIL` is defined.
+- A member's payment history shows an old "Not completed" row: an abandoned Stripe checkout; 0.5.6 voided every one older than
+  a day, and new ones are voided when the member starts again, cancels, or the session expires.
 - Registry summary now arrives only on Mondays and only when something changed.
 - A "Not completed" row in a member's payment history is a Stripe Checkout they backed out of, retried or let expire; no money moved.
 - One owner per farm (D-19): a second person is added as an account manager, who can edit everything except billing and the people list.
@@ -177,7 +182,8 @@ Record every item in `temp/11-feedback-round-<n>.md` with the classification and
 1,196 users · 999 farms (876 geocoded, 118 without a usable address) · 930 active memberships, most ending 2026-12-31 · 93 migrated
 listings with 312 photos · 811 memberships end 2027-01-01 after the registry term sync. Production plugin 0.3.4 / schema 0.5.5
 since 2026-12-28 (round 3 + grace window + release-note popup `2026-12`; 0.3.3 was never pushed). 943 farms were listed in the
-directory on release day. Registry office login `spgca-registry` (view-only role) exists since 2026-12-28.
+directory on release day. Registry office login `spgca-registry` (view-only role) exists since 2026-12-28. 0.3.5 / 0.5.6 built 2026-12-28 on Local,
+awaiting push (`temp/19-release-0.3.5-agent-prompt.md`).
 
 ## 7. Keeping this page true
 
