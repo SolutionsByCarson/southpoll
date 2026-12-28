@@ -118,3 +118,9 @@ weekly?" question in `12-ops-handoff` Item 5 is answered by R3.1: weekly).
 - 2026-12-14 — CSV export triaged (F3.4–F3.12, above); Kathy confirmed the Monday summary. **R3.7 built** (void superseded /
   cancelled / expired checkouts, "Not completed" label, payments suite §3b). Go-live checklist written:
   `temp/17-go-live-checklist-2026-12.md`. Blocked on the Local site (MySQL stopped) for migrate + suites + commit.
+- 2026-12-14 (later) — Local restarted; `migrate` to 0.5.5, lint clean, suites auth 40 / render 44 / payments 56 / cron 53 / farms 102 /
+  listings 125 / admin 186, contrast green; committed `9f1cc9a`. Ops-agent push prompt `temp/18-release-0.3.4-agent-prompt.md` (`ef51ede`).
+- 2026-12-28 — **Released.** Ops agent pushed the plugin folder files-only (backup point `pre-0.3.4 2026-12-28`), cleared caches,
+  data steps 0.5.3–0.5.5 ran; Status / Settings read-out matched; registry login `spgca-registry` created; "Send summary now" →
+  add 5 (1 new, 4 returning), remove 0. Claude verified over HTTPS (ping 0.3.4, notice, `ver=0.3.4`, 301s, 404s). Round 3 closed;
+  after-push items live in `temp/17-go-live-checklist-2026-12.md` §4–5.

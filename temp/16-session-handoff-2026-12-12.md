@@ -4,6 +4,12 @@ Read with `CLAUDE.md` → `temp/06-build-log.md` (top entries, Session 16). This
 and what the next session does first. Everything named below is in the repo except the git-ignored member-data drafts in
 `temp/feedback/`.
 
+## Update 2026-12-28
+**0.3.4 / 0.5.5 is live on production** (pushed 2026-12-28 by Carson's ops agent from `temp/18-release-0.3.4-agent-prompt.md`,
+verified by Claude over HTTPS; build log Session 18). Registry login `spgca-registry` exists; the first Monday summary in the new
+format is due 2027-01-04 08:00 Central. What remains is `temp/17-go-live-checklist-2026-12.md` §4–5: Stripe
+`checkout.session.expired`, office look-ups F3.8–F3.12, Feedback statuses for ids 12–23, the January member communication.
+
 ## Update 2026-12-14
 Feedback round 3 built on Local as **0.3.4 / 0.5.5** (`temp/11-feedback-round-3.md`; build log Session 17). It supersedes the
 unpushed 0.3.3 and carries the grace window, so the 12-15 deadline now applies to the 0.3.4 push. New: `/southpoll-context` skill +

@@ -1,5 +1,26 @@
 # Build Log (append-only, newest first)
 
+## 2026-12-28 — Session 18: release 0.3.4 / 0.5.5 live on production
+- Carson's ops agent ran `temp/18-release-0.3.4-agent-prompt.md`: WP Engine backup point `pre-0.3.4 2026-12-28` (id 1798493698,
+  14:36 MT); plugin folder synced files-only (165 files, 54 changed, 0 deletions, nothing outside
+  `wp-content/plugins/southpoll-membership/`, matches commit `9f1cc9a`); caches cleared; `/members/login/` opened once → data steps
+  0.5.3–0.5.5 ran.
+- Agent's wp-admin read-out: Status schema 0.5.5 up to date, mail OK (0 queued, last sent 22:01 UTC), digest scheduled Monday
+  2027-01-04 08:00, Stripe webhook healthy; Settings: grace on / 30 days, digest Monday / send-empty off / registry@, notice + popup
+  on, version `2026-12`. Registry login `spgca-registry` (user 11570, role SPGCA Registry Office, registry@southpoll.com) created.
+  "Send registry summary now" → `digest_now_add_5_remove_0_sent` (add 5: 1 new, 4 returning; 61 renewed).
+- Claude read-only HTTPS verification (22:10 UTC): ping 0.3.4; `/`, `/members/login/` (notice "Thank you for your feedback - the
+  site was updated in December 2026", feedback button, six plugin assets `ver=0.3.4`, no PHP warnings), `/classifieds/`,
+  `/classifieds/cows/`, `/members/` (943 farms), listing `fullblood-registered-sp-bull-30-months-old`, farm `179-ranch` all 200;
+  `/listing-category/heifers/` → 301 `/classifieds/heifers/`; `/my-account/` → 301 `/members/dashboard/`; `/temp/` and
+  `/temp/00-README.md` 404.
+- The grace window is live three days before the 811 memberships that end 2027-01-01 05:59 UTC: the hourly cron now keeps those
+  farms visible for 30 days instead of expiring them at once.
+- Still for Carson / office (`temp/17-go-live-checklist-2026-12.md` §4–5): add `checkout.session.expired` to the Stripe webhook;
+  office look-ups F3.8–F3.12 and the reply to Susan Grier; reply to the staging "phishing" reporter; mark Feedback ids 12–23
+  seen/closed; January member communication before 12-31; confirm the Monday 2027-01-04 summary lands and the registry login opens
+  the member drawer read-only.
+
 ## 2026-12-14 — Session 17: feedback round 3 built (0.3.4 / 0.5.4); knowledge base + `/southpoll-context` skill
 - Carson (2026-12-12) pasted two items: registry e-mails weekly on Monday as an add/remove summary with per-person detail and a
   registry-role back-end link; Create Account as comprehensive as the paper membership form incl. herd letters. Triage in

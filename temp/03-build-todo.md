@@ -174,11 +174,11 @@ plugin (Paul's listing #8048 exists there).
 - [x] R3.2 Digest = summary e-mail: ADD new / ADD returning / REMOVE / Renewed, per-person name, e-mail, phone, farm, breeder #, herd letters, status + term, "View member →" link, reason for the new/returning call; CSV columns to match. — Built 2026-12-12.
 - [x] R3.3 Registry role `sp_registry` ("SPGCA Registry Office"): read-only SouthPoll → Dashboard / Users / Farms / Memberships; writes 403. — Built 2026-12-12. **Carson:** create the office login (Users → Add New → role "SPGCA Registry Office") after the push.
 - [x] R3.4 Create Account mirrors the paper membership form (farm, name, address, city/state/ZIP, phone, e-mail, herd letters ×3, breeder #), pre-populates the farm page; `sp_farms.herd_letters`. — Built 2026-12-12.
-- [x] R3.7 Abandoned checkouts voided + "Not completed" label (feedback 23, Leslie Gray). — Built 2026-12-14 (suite re-run pending Local restart).
+- [x] R3.7 Abandoned checkouts voided + "Not completed" label (feedback 23, Leslie Gray). — Built 2026-12-14 (suites green 2026-12-14).
 - [ ] Office look-ups from the CSV (F3.8–F3.10, F3.12): Katie Hurst / Dennis Sammet accounts + reset, Brian Stanton membership, Leslie Gray single subscription in Stripe. Reply to Susan Grier (F3.11, managers vs owner).
-- [x] R3.6 Release note: login notice + dashboard popup copy rewritten (thanks, what changed, keep reporting); popup version 2026-12 re-shows it; data step 0.5.5. — Built 2026-12-14 (suite re-run pending Local restart).
+- [x] R3.6 Release note: login notice + dashboard popup copy rewritten (thanks, what changed, keep reporting); popup version 2026-12 re-shows it; data step 0.5.5. — Built 2026-12-14 (suites green 2026-12-14).
 - [x] R3.5 Knowledge base `temp/docs/southpoll-knowledge-base.md` + `/southpoll-context` skill; `/feedback-round` step 2 classifies user / data / configuration / code / feature through it. — Built 2026-12-14.
-- [x] Round closed: lint + seven suites (40 / 44 / 53 / 52 / 102 / 125 / 186) + contrast green, committed 2026-12-14.
-- [ ] **Release 0.3.4** (supersedes unpushed 0.3.3; grace window deadline 2026-12-15): Carson pushes the plugin folder only, clears the WP Engine cache; Claude verifies over HTTPS (`/sp-ping` 0.3.4, schema 0.5.4, digest next run = Monday). The popup/notice release note ships with it (0.5.5), nothing to type.
-- [ ] Carson: export SouthPoll → Feedback CSV to `temp/feedback/2026-12-12.csv` for any items beyond the two pasted ones; triage them through `/southpoll-context`.
-- [ ] Kathy: confirm the Monday summary is what she wants for January (replaces the "one Jan-1 list vs weekly" question).
+- [x] Round closed: lint + seven suites (40 / 44 / 56 / 53 / 102 / 125 / 186) + contrast green, committed 2026-12-14.
+- [x] **Release 0.3.4 / 0.5.5** — Live 2026-12-28 (ops agent pushed plugin folder only; Claude verified ping 0.3.4, notice, assets, 301s, 404s; build log Session 18). Remaining after-push items: `temp/17-go-live-checklist-2026-12.md` §4–5.
+- [x] Carson: export SouthPoll → Feedback CSV; triage through `/southpoll-context`. — Done 2026-12-14 (`temp/feedback/2026-12-14.csv`, F3.4–F3.12).
+- [x] Kathy: confirm the Monday summary is what she wants for January. — Confirmed 2026-12-14.

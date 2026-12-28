@@ -21,7 +21,7 @@ needs the design or an open decision.
 - PHP is not on PATH: run scripts with `temp/scripts/wp-run.sh <script.php>` (Git Bash); plain-PHP tools use the Local
   binary path in `temp/scripts/README.md`. The site is Local by WP Engine; MySQL on port 10011.
 - Before calling a step done: `./wp-run.sh sp-plugin.php lint`, then the seven suites in order (auth → render → payments →
-  cron → phase2 → phase3 → phase4; counts as of 2026-12-14: 40 / 44 / 53 / 52 / 102 / 125 / 186), `contrast-check.php --shipped`
+  cron → phase2 → phase3 → phase4; counts as of 2026-12-14: 40 / 44 / 56 / 53 / 102 / 125 / 186), `contrast-check.php --shipped`
   after touching `sp-tokens.css`/`sp-ui.css`, `js-balance-check.php` after touching `assets/js`.
 - Verify protected screens in-process (the suites' `$render_section` / `rest_do_request`), never by forging cookies.
 - Every button WCAG AA; Alpine.js is bundled, no build step; keep `.sp-` class conventions and `sp-ui.css` tokens.
@@ -68,15 +68,20 @@ keeps a production pull from overwriting them on Local. After the push, `https:/
 - Soft-launch switches live in Settings → Launch & feedback (login notice, dashboard popup + version, feedback button).
   Bump `launch_popup_version` to re-show the popup after a release.
 
-## Current production state (2026-11-19 push; verify against the Status page before relying on it)
-- Plugin `SP_VERSION` 0.3.2, schema 0.5.2 (round 2, pushed 2026-12-02 evening: Alpine JSON escaping, mail-outage handling +
-  Status "Retry queued e-mails now", farm 162 repair; see `temp/11-feedback-round-2.md`). Round 1 (0.3.1 / 0.5.1) pushed
-  2026-11-25. **0.3.4 / 0.5.5 built on Local (2026-12-12 → 12-14), lint + seven suites green, committed; awaiting Carson's plugin-folder-only push (before 12-15). It carries 0.3.3's R2.4 grace window (Settings → Memberships switch, on by default, 30 days; Carson turns it off before end-2027; 0.3.3 was never pushed) and round 3: weekly Monday registry summary e-mail (new / returning / remove, per-person rows with wp-admin links), view-only role `sp_registry` "SPGCA Registry Office" (Carson creates the office login after the push), comprehensive Create Account with herd letters (`sp_farms.herd_letters`), and a release note on the login page + dashboard popup (version `2026-12`, written by data step 0.5.5); see `temp/11-feedback-round-3.md`. Open ops items in
-  `temp/12-ops-handoff-2026-12-02.md`: SendGrid plan, deleted member photos (`temp/13-image-restore-plan.md`).**
+## Current production state (0.3.4 / 0.5.5 pushed 2026-12-28; verify against the Status page before relying on it)
+- Plugin `SP_VERSION` 0.3.4, schema 0.5.5 (feedback round 3, pushed 2026-12-28 by Carson's ops agent, plugin folder only, WP Engine
+  backup point `pre-0.3.4 2026-12-28`; see `temp/11-feedback-round-3.md`, `temp/17-go-live-checklist-2026-12.md`, build log
+  Session 18). It carries: R2.4 grace window (Settings → Memberships switch, on, 30 days; Carson turns it off before end-2027),
+  weekly Monday registry summary e-mail (new / returning / remove, per-person rows with wp-admin links), view-only role
+  `sp_registry` "SPGCA Registry Office" (login `spgca-registry`, user 11570, created 2026-12-28), comprehensive Create Account with
+  herd letters (`sp_farms.herd_letters`), abandoned Stripe checkouts voided and shown as "Not completed", release note on the
+  login page + dashboard popup (version `2026-12`). Earlier releases: round 2 (0.3.2 / 0.5.2) 2026-12-02, round 1 (0.3.1 /
+  0.5.1) 2026-11-25; 0.3.3 was never pushed. Open ops items in `temp/12-ops-handoff-2026-12-02.md`: SendGrid plan, deleted member
+  photos (`temp/13-image-restore-plan.md`); the Stripe webhook still needs `checkout.session.expired` added.
   Local DB = production pull of 2026-12-02 (Stripe set to test). 1,196 users, 999 farms (876 geocoded; 118 have no usable address), 930 active
   memberships (terms from the registry export, most end 2026-12-31), 93 migrated listings with all 312 photos.
-- ON: legacy 301s, login notice, dashboard popup (version `2026-11`; `2026-12` once 0.3.4 lands), feedback button (→ carson@), registry summary e-mail weekly, Monday 08:00
-  Central, skipped on quiet weeks (→ registry@southpoll.com; daily until 0.3.4 lands), reCAPTCHA v3, e-mail verification. Stripe live (restricted
+- ON: legacy 301s, login notice, dashboard popup (version `2026-12`), feedback button (→ carson@), registry summary e-mail weekly, Monday 08:00
+  Central, skipped on quiet weeks (→ registry@southpoll.com; next run 2027-01-04), reCAPTCHA v3, e-mail verification. Stripe live (restricted
   `rk_live` key + webhook `https://southpoll.com/sp-webhook/stripe/`), Google Maps + Geocoding, WP Mail SMTP → SendGrid from
   wordpress@southpoll.com.
 - Listing classes: Bulls · Cows · Heifers · Steers · Semen (same list for farm offerings). Farm fields: Primary Forage Type,

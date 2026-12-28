@@ -175,8 +175,9 @@ Record every item in `temp/11-feedback-round-<n>.md` with the classification and
 ## 6. Numbers worth knowing (Local = production pull of 2026-12-02)
 
 1,196 users · 999 farms (876 geocoded, 118 without a usable address) · 930 active memberships, most ending 2026-12-31 · 93 migrated
-listings with 312 photos · 811 memberships end 2027-01-01 after the registry term sync. Production plugin 0.3.2 / schema 0.5.2
-as of 2026-12-12; 0.3.3 (grace) and 0.3.4 / schema 0.5.5 (round 3 + release note popup `2026-12`) built, awaiting push.
+listings with 312 photos · 811 memberships end 2027-01-01 after the registry term sync. Production plugin 0.3.4 / schema 0.5.5
+since 2026-12-28 (round 3 + grace window + release-note popup `2026-12`; 0.3.3 was never pushed). 943 farms were listed in the
+directory on release day. Registry office login `spgca-registry` (view-only role) exists since 2026-12-28.
 
 ## 7. Keeping this page true
 
